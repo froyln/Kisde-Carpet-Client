@@ -26,16 +26,16 @@ An offline build requires the legacy Gradle/ForgeGradle dependencies to be cache
 Kisde-Carpet works in singleplayer just like Carpet on newer Minecraft versions — without needing a separate server:
 
 - **Rules & per-world config**: Use `/carpet`, `/carpet list [category]`, `/carpet <rule> <value>`, `/carpet setDefault <rule> <value>` and `/carpet removeDefault <rule>`. Permanent defaults are saved per world in `<save>/carpet.conf` and reset automatically when switching worlds or joining remote servers.
-- **104 built-in rules**: Includes Kisde-Carpet rules (`bedSetSpawn`, `creativeOneHitKill`, `creativeOneHitKillArea`, `creativeNoClipNoPortals`, `creativeNoClipNoEntityCollision`, `creativeOpenContainerForcibly`, `blockPlacementIgnoreEntity`, `playerSit`, `endGatewayCooldown`, `disableAnvilXpLimit`, `disableEnchantmentCap`, `hopperCountersUnlimitedSpeed`, `hopperNoItemCost`, `carefulDrop`, `opPlayerNoCheat`, `commandGM`, `commandHat`, `commandMore`, `commandLifeTime`, `commandDig-All`, `worldEditItemFrameFix`), VasTech rules (`TNTdoesNotPrime`, `disableLightUpdates`, `tickVillages`, `freezeBlockEventsOnTickFreeze`, `totallyNoBlockUpdates`, `disableUpdateSuppressionLogging`, `signComparatorOutput`), and core Carpet 1.12.2 rules (`hopperCounters`, `creativeNoClip`, `flippinCactus`, `quasiConnectivity`, `pushLimit`, `railPowerLimit`, `fillLimit`, `fillUpdates`, `tntFuseLength`, `explosionNoBlockDamage`, `xpNoCooldown`, `combineXPOrbs`, `ctrlQCraftingFix`, `carefulBreak`, `stackableEmptyShulkerBoxes`, `renewableDragonEggs`, `shulkerSpawningInEndCities`, `huskSpawningInTemples`, and more).
-- **31 native commands**: `/carpet`, `/player`, `/tick` (`rate`, `freeze`, `step`, `warp`, `status`), `/counter`, `/scounter`, `/subscribe` (`carefulDrop`, `carefulBreak`), `/gmc`, `/gms`, `/gma`, `/gmsp`, `/c`, `/s`, `/hat`, `/more`, `/distance`, `/ping`, `/blockinfo`, `/entityinfo`, `/loadedchunks`, `/autosave`, `/ticktimes`, `/fillbiome`, `/grow`, `/enderchest`, `/waypoint`, `/spawn`, `/lifetime`, `/unload`, `/perimeterinfo`, `/removeentity` and `/dig-all`.
+- **120 built-in rules**: Includes Kisde-Carpet rules (`bedSetSpawn`, `creativeOneHitKill`, `creativeOneHitKillArea`, `creativeNoClipNoPortals`, `creativeNoClipNoEntityCollision`, `creativeOpenContainerForcibly`, `blockPlacementIgnoreEntity`, `playerSit`, `endGatewayCooldown`, `disableAnvilXpLimit`, `disableEnchantmentCap`, `hopperCountersUnlimitedSpeed`, `hopperNoItemCost`, `carefulDrop`, `opPlayerNoCheat`, `commandGM`, `commandHat`, `commandMore`, `commandLifeTime`, `commandDig-All`, `worldEditItemFrameFix`), VasTech rules (`TNTdoesNotPrime`, `disableLightUpdates`, `tickVillages`, `freezeBlockEventsOnTickFreeze`, `totallyNoBlockUpdates`, `disableUpdateSuppressionLogging`, `signComparatorOutput`), and core Carpet 1.12.2 rules (`hopperCounters`, `creativeNoClip`, `flippinCactus`, `quasiConnectivity`, `pushLimit`, `railPowerLimit`, `fillLimit`, `fillUpdates`, `tntFuseLength`, `explosionNoBlockDamage`, `xpNoCooldown`, `combineXPOrbs`, `ctrlQCraftingFix`, `carefulBreak`, `stackableEmptyShulkerBoxes`, `renewableDragonEggs`, `shulkerSpawningInEndCities`, `huskSpawningInTemples`, and more).
+- **53 native commands**: `/carpet`, `/player`, `/tick`, `/counter`, `/scounter`, `/subscribe`, `/gmc`, `/gms`, `/gma`, `/gmsp`, `/c`, `/s`, `/hat`, `/more`, `/distance`, `/ping`, `/blockinfo`, `/entityinfo`, `/loadedchunks`, `/autosave`, `/ticktimes`, `/fillbiome`, `/grow`, `/enderchest`, `/waypoint`, `/spawn`, `/lifetime`, `/unload`, `/unload13`, `/perimeterinfo`, `/removeentity`, `/dig-all`, `/chunk`, `/cluster`, `/colon`, `/feel`, `/golem`, `/lagspike`, `/lazychunkbehavior`, `/light`, `/log`, `/palette`, `/profile`, `/repopulate`, `/rng`, `/sb`, `/scoreboardPublic`, `/structure`, `/tickingarea`, `/tnt`, `/view`, `/village` and `/zetblock`.
 - **Bundled WorldEdit 6.1**: Run `/carpet worldEdit true` (or `/carpet setDefault worldEdit true`) to enable full WorldEdit in singleplayer (`//wand`, `//pos1`, `//pos2`, `//set`, `//replace`, `//copy`, `//paste`, `//rotate`, `//flip`, `//stack`, `//move`, `//undo`, `//redo`, `//sphere`, `//cyl`, `//brush`, `//schem`, etc.), with WorldEditCUI selection rendering and `worldEditItemFrameFix` support.
 
 ## Available singleplayer rules
 
-Browse all 104 registered singleplayer rules below. Defaults apply before `carpet.conf` overrides; `/carpet <rule>` shows details and accepted values.
+Browse all 120 registered singleplayer rules below. Defaults apply before `carpet.conf` overrides; `/carpet <rule>` shows details and accepted values.
 
 <details>
-<summary>Show all 104 rules, defaults and categories</summary>
+<summary>Show all 120 rules, defaults and categories</summary>
 
 | Rule | Default | Categories | Description |
 | --- | --- | --- | --- |
@@ -53,6 +53,8 @@ Browse all 104 registered singleplayer rules below. Defaults apply before `carpe
 | `commandAutosave` | `true` | commands | Enables /autosave command to check ticks until the next autosave |
 | `commandBlockInfo` | `true` | commands | Enables /blockinfo command to inspect block state, light, power and tile entities |
 | `commandCameramode` | `true` | commands | Enables /c and /s camera mode shortcuts |
+| `commandChunk` | `true` | commands | Enables /chunk command to inspect and manage chunks |
+| `commandCluster` | `false` | commands, creative, vastech | Enables /cluster command for hash-cluster calculations |
 | `commandDig-All` | `false` | commands, kisde | Enables /dig-all to display total recorded blocks mined |
 | `commandDistance` | `true` | commands | Enables /distance command to measure in-game distance between coordinates |
 | `commandEnderchest` | `false` | commands, experimental | Enables /enderchest command to open your ender chest anywhere |
@@ -63,17 +65,28 @@ Browse all 104 registered singleplayer rules below. Defaults apply before `carpe
 | `commandGMS` | `false` | commands, creative | Enables /s command to switch into survival mode |
 | `commandGrow` | `true` | commands, creative | Enables /grow command to apply growth/bonemeal ticks to a block |
 | `commandHat` | `false` | commands, creative, kisde | Enables /hat to equip one held item on your head |
+| `commandInventory` | `false` | commands, experimental | Enables /view <inv&#124;echest> <player> to inspect inventories |
+| `commandLagspike` | `false` | commands | Enables /lagspike command for manually induced lag spikes |
+| `commandLazyChunkBehavior` | `false` | commands | Enables /lazychunkbehavior command |
 | `commandLifeTime` | `true` | commands, kisde | Enables /lifetime entity lifetime tracking and statistics |
+| `commandLight` | `true` | commands | Enables /light command to inspect and refresh block/sky light |
 | `commandLoadedChunks` | `true` | commands | Enables /loadedchunks command to report loaded chunk counts |
+| `commandLog` | `true` | commands | Enables /log command to display TPS, MSPT and mobcaps in the HUD |
 | `commandMore` | `false` | commands, creative, kisde | Enables /more to fill your held item to its maximum stack size |
 | `commandPerimeterInfo` | `true` | commands | Enables /perimeterinfo command to scan for spawnable spots around a position |
 | `commandPing` | `true` | commands | Enables /ping for players to get their ping |
 | `commandPlayer` | `true` | commands | Enables /player command to spawn and control fake players |
+| `commandProfile` | `true` | commands | Enables /profile command to profile server tick performance |
+| `commandPublicScoreboard` | `true` | commands | Enables /scoreboardPublic for non-OP scoreboard display toggling |
 | `commandRemoveEntity` | `true` | commands, creative | Enables /removeentity command to remove matched non-player entities |
+| `commandRepopulate` | `false` | commands | Enables /repopulate command to repopulate chunks |
+| `commandRNG` | `true` | commands | Enables /rng command to inspect world seed and chunk RNG |
 | `commandSpawn` | `true` | commands | Enables /spawn command to inspect mobcaps and spawned entities |
+| `commandStructure` | `true` | commands | Enables /structure command to inspect nearby structures |
 | `commandTick` | `true` | commands | Enables /tick command to control game speed, freeze, step, and warp |
 | `commandTicktimes` | `true` | commands | Enables /ticktimes command to inspect recent server MSPT and TPS |
 | `commandUnload` | `true` | commands | Enables /unload command to inspect or queue chunk unloads |
+| `commandVillage` | `true` | commands | Enables /village command to query village information |
 | `commandWaypoint` | `true` | commands | Enables /waypoint command to save and teleport to named locations |
 | `creativeNoClip` | `false` | creative | Creative players can fly through blocks |
 | `creativeNoClipNoEntityCollision` | `false` | creative, kisde | Disables entity collision for flying creative players. |
@@ -102,6 +115,7 @@ Browse all 104 registered singleplayer rules below. Defaults apply before `carpe
 | `flippinCactus` | `false` | creative, survival | Players can flip and rotate blocks when holding a cactus |
 | `freezeBlockEventsOnTickFreeze` | `true` | creative, vastech | Freezes queued block events during tick freeze |
 | `golemCap` | `true` | creative | Enables iron golem population cap in villages |
+| `golemCounter` | `true` | commands, creative | Enables /golem command to query iron golem counts |
 | `golemSwimFix` | `false` | creative, bugfix | Disables village golem swimming AI bug |
 | `hardcodeTNTangle` | `-1` | tnt | Sets the horizontal random angle on TNT for debugging of TNT contraptions |
 | `hopperCounters` | `off` | commands, creative, feature | Hoppers pointing to wool will count items passing through them |
@@ -124,6 +138,7 @@ Browse all 104 registered singleplayer rules below. Defaults apply before `carpe
 | `renewableDragonEggs` | `false` | experimental, feature | Respawned Ender Dragons drop a new Dragon Egg on death |
 | `renewableElderGuardians` | `false` | experimental, feature | Guardians struck by lightning turn into Elder Guardians |
 | `renewablePackedIce` | `false` | experimental, survival | Falling anvils crush stacked ice blocks into packed ice |
+| `scoreboardStats` | `false` | commands, survival | Enables /sb command to display scoreboard statistics |
 | `shulkerSpawningInEndCities` | `false` | feature, experimental | Shulkers can respawn inside End Cities |
 | `signComparatorOutput` | `false` | creative, vastech | Signs with a number 0-15 on the first line emit comparator signal strength |
 | `silverFishDropGravel` | `false` | experimental, survival | Silverfish drop a gravel item when breaking out of a block |
@@ -132,6 +147,7 @@ Browse all 104 registered singleplayer rules below. Defaults apply before `carpe
 | `stackableEmptyShulkerBoxes` | `false` | survival, feature | Empty shulker boxes can stack when dropped or broken |
 | `structureBlockLimit` | `32` | creative | Customizable structure block size limit |
 | `summonNaturalLightning` | `false` | creative | Allows summoning natural lightning bolts with /summon lightning_bolt |
+| `tickingAreas` | `false` | commands, creative, experimental | Enables /tickingarea command to keep chunks loaded |
 | `tickVillages` | `true` | creative, vastech | Enables village and village siege ticking |
 | `tileTickLimit` | `65536` | survival, creative | Customizable scheduled tile tick limit per tick |
 | `TNTdoesNotPrime` | `false` | creative, tnt, vastech | Prevents existing TNT from priming on redstone neighbor updates |

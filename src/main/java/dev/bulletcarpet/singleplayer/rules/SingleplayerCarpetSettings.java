@@ -690,6 +690,102 @@ public final class SingleplayerCarpetSettings {
     )
     public static boolean removeFakePlayerSkins = false;
 
+    @CarpetRule(
+            desc = "Enables /chunk command to inspect and manage chunks",
+            category = {COMMANDS}
+    )
+    public static boolean commandChunk = true;
+
+    @CarpetRule(
+            desc = "Enables /lagspike command for manually induced lag spikes",
+            category = {COMMANDS}
+    )
+    public static boolean commandLagspike = false;
+
+    @CarpetRule(
+            desc = "Enables /light command to inspect and refresh block/sky light",
+            category = {COMMANDS}
+    )
+    public static boolean commandLight = true;
+
+    @CarpetRule(
+            desc = "Enables /profile command to profile server tick performance",
+            category = {COMMANDS}
+    )
+    public static boolean commandProfile = true;
+
+    @CarpetRule(
+            desc = "Enables /log command to display TPS, MSPT and mobcaps in the HUD",
+            category = {COMMANDS}
+    )
+    public static boolean commandLog = true;
+
+    @CarpetRule(
+            desc = "Enables /view <inv|echest> <player> to inspect inventories",
+            category = {COMMANDS, EXPERIMENTAL}
+    )
+    public static boolean commandInventory = false;
+
+    @CarpetRule(
+            desc = "Enables /village command to query village information",
+            category = {COMMANDS}
+    )
+    public static boolean commandVillage = true;
+
+    @CarpetRule(
+            desc = "Enables /golem command to query iron golem counts",
+            category = {COMMANDS, CREATIVE}
+    )
+    public static boolean golemCounter = true;
+
+    @CarpetRule(
+            desc = "Enables /repopulate command to repopulate chunks",
+            category = {COMMANDS}
+    )
+    public static boolean commandRepopulate = false;
+
+    @CarpetRule(
+            desc = "Enables /rng command to inspect world seed and chunk RNG",
+            category = {COMMANDS}
+    )
+    public static boolean commandRNG = true;
+
+    @CarpetRule(
+            desc = "Enables /structure command to inspect nearby structures",
+            category = {COMMANDS}
+    )
+    public static boolean commandStructure = true;
+
+    @CarpetRule(
+            desc = "Enables /tickingarea command to keep chunks loaded",
+            category = {COMMANDS, CREATIVE, EXPERIMENTAL}
+    )
+    public static boolean tickingAreas = false;
+
+    @CarpetRule(
+            desc = "Enables /scoreboardPublic for non-OP scoreboard display toggling",
+            category = {COMMANDS}
+    )
+    public static boolean commandPublicScoreboard = true;
+
+    @CarpetRule(
+            desc = "Enables /sb command to display scoreboard statistics",
+            category = {COMMANDS, SURVIVAL}
+    )
+    public static boolean scoreboardStats = false;
+
+    @CarpetRule(
+            desc = "Enables /cluster command for hash-cluster calculations",
+            category = {COMMANDS, CREATIVE, VASTECH}
+    )
+    public static boolean commandCluster = false;
+
+    @CarpetRule(
+            desc = "Enables /lazychunkbehavior command",
+            category = {COMMANDS}
+    )
+    public static boolean commandLazyChunkBehavior = false;
+
     private static final Map<String, ParsedRule> RULES_BY_LOWER = new LinkedHashMap<>();
     private static volatile boolean locked = false;
     private static volatile Path activeConfFile = null;
