@@ -169,7 +169,7 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `ignoreEntityWhenPlacing` | `false` | CREATIVE | Allows placing blocks inside entities in any gamemode |
 | `instantDrinkPotion` | `false` | FEATURE, CREATIVE | Potions are consumed instantly |
 | `instantFallingFlag` | `false` | CREATIVE | Sets BlockFalling.fallInstantly to true, making falling blocks fall instantly |
-| `instantScheduling` | `false` | CREATIVE | Executes 0-delay scheduled block ticks immediately |
+| `instantScheduling` | `false` | CREATIVE | Sets scheduledUpdatesAreImmediate to true on all worlds so repeaters, comparators, observers and similar components update instantly |
 | `itemDesynchFix` | `false` | BUGFIX | Fixes item desynchs when transferring items |
 | `limitITTupdates` | `0` | BUGFIX | A limiter for updates happening on the main thread to prevent crashes on instant tile tick (0 = off) |
 | `maxEntityCollisions` | `0` | EXPERIMENTAL | Limits entity-to-entity collisions per tick (0 = vanilla unlimited) |
