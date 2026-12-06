@@ -96,6 +96,7 @@
     "singleplayer.EntityIronGolemSwimMixin",
     "singleplayer.PlayerInteractionWorldEditMixin",
     "singleplayer.NetHandlerWorldEditCUIMixin",
-    "singleplayer.ChunkProviderServerAccessor"
+    "singleplayer.ChunkProviderServerAccessor",
+    "singleplayer.EntityPlayerMPActionPackMixin"
   ]
 }

@@ -666,6 +666,30 @@ public final class SingleplayerCarpetSettings {
     )
     public static boolean golemSwimFix = false;
 
+    @CarpetRule(
+            desc = "Enables /player command to spawn and control fake players",
+            category = {COMMANDS}
+    )
+    public static boolean commandPlayer = true;
+
+    @CarpetRule(
+            desc = "Toggle whether fake players take fall damage",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean fakePlayerFallDamage = true;
+
+    @CarpetRule(
+            desc = "Drops fake player inventories on /player kill or /kill, even with keepInventory",
+            category = {FEATURE, KISDE}
+    )
+    public static boolean fakePlayerDropInventoryOnKill = false;
+
+    @CarpetRule(
+            desc = "Removes skins from fake players to avoid Mojang API lookups",
+            category = {FEATURE}
+    )
+    public static boolean removeFakePlayerSkins = false;
+
     private static final Map<String, ParsedRule> RULES_BY_LOWER = new LinkedHashMap<>();
     private static volatile boolean locked = false;
     private static volatile Path activeConfFile = null;

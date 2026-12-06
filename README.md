@@ -26,16 +26,16 @@ An offline build requires the legacy Gradle/ForgeGradle dependencies to be cache
 Kisde-Carpet works in singleplayer just like Carpet on newer Minecraft versions — without needing a separate server:
 
 - **Rules & per-world config**: Use `/carpet`, `/carpet list [category]`, `/carpet <rule> <value>`, `/carpet setDefault <rule> <value>` and `/carpet removeDefault <rule>`. Permanent defaults are saved per world in `<save>/carpet.conf` and reset automatically when switching worlds or joining remote servers.
-- **100 built-in rules**: Includes Kisde-Carpet rules (`bedSetSpawn`, `creativeOneHitKill`, `creativeOneHitKillArea`, `creativeNoClipNoPortals`, `creativeNoClipNoEntityCollision`, `creativeOpenContainerForcibly`, `blockPlacementIgnoreEntity`, `playerSit`, `endGatewayCooldown`, `disableAnvilXpLimit`, `disableEnchantmentCap`, `hopperCountersUnlimitedSpeed`, `hopperNoItemCost`, `carefulDrop`, `opPlayerNoCheat`, `commandGM`, `commandHat`, `commandMore`, `commandLifeTime`, `commandDig-All`, `worldEditItemFrameFix`), VasTech rules (`TNTdoesNotPrime`, `disableLightUpdates`, `tickVillages`, `freezeBlockEventsOnTickFreeze`, `totallyNoBlockUpdates`, `disableUpdateSuppressionLogging`, `signComparatorOutput`), and core Carpet 1.12.2 rules (`hopperCounters`, `creativeNoClip`, `flippinCactus`, `quasiConnectivity`, `pushLimit`, `railPowerLimit`, `fillLimit`, `fillUpdates`, `tntFuseLength`, `explosionNoBlockDamage`, `xpNoCooldown`, `combineXPOrbs`, `ctrlQCraftingFix`, `carefulBreak`, `stackableEmptyShulkerBoxes`, `renewableDragonEggs`, `shulkerSpawningInEndCities`, `huskSpawningInTemples`, and more).
-- **30 native commands**: `/carpet`, `/tick` (`rate`, `freeze`, `step`, `warp`, `status`), `/counter`, `/scounter`, `/subscribe` (`carefulDrop`, `carefulBreak`), `/gmc`, `/gms`, `/gma`, `/gmsp`, `/c`, `/s`, `/hat`, `/more`, `/distance`, `/ping`, `/blockinfo`, `/entityinfo`, `/loadedchunks`, `/autosave`, `/ticktimes`, `/fillbiome`, `/grow`, `/enderchest`, `/waypoint`, `/spawn`, `/lifetime`, `/unload`, `/perimeterinfo`, `/removeentity` and `/dig-all`.
+- **104 built-in rules**: Includes Kisde-Carpet rules (`bedSetSpawn`, `creativeOneHitKill`, `creativeOneHitKillArea`, `creativeNoClipNoPortals`, `creativeNoClipNoEntityCollision`, `creativeOpenContainerForcibly`, `blockPlacementIgnoreEntity`, `playerSit`, `endGatewayCooldown`, `disableAnvilXpLimit`, `disableEnchantmentCap`, `hopperCountersUnlimitedSpeed`, `hopperNoItemCost`, `carefulDrop`, `opPlayerNoCheat`, `commandGM`, `commandHat`, `commandMore`, `commandLifeTime`, `commandDig-All`, `worldEditItemFrameFix`), VasTech rules (`TNTdoesNotPrime`, `disableLightUpdates`, `tickVillages`, `freezeBlockEventsOnTickFreeze`, `totallyNoBlockUpdates`, `disableUpdateSuppressionLogging`, `signComparatorOutput`), and core Carpet 1.12.2 rules (`hopperCounters`, `creativeNoClip`, `flippinCactus`, `quasiConnectivity`, `pushLimit`, `railPowerLimit`, `fillLimit`, `fillUpdates`, `tntFuseLength`, `explosionNoBlockDamage`, `xpNoCooldown`, `combineXPOrbs`, `ctrlQCraftingFix`, `carefulBreak`, `stackableEmptyShulkerBoxes`, `renewableDragonEggs`, `shulkerSpawningInEndCities`, `huskSpawningInTemples`, and more).
+- **31 native commands**: `/carpet`, `/player`, `/tick` (`rate`, `freeze`, `step`, `warp`, `status`), `/counter`, `/scounter`, `/subscribe` (`carefulDrop`, `carefulBreak`), `/gmc`, `/gms`, `/gma`, `/gmsp`, `/c`, `/s`, `/hat`, `/more`, `/distance`, `/ping`, `/blockinfo`, `/entityinfo`, `/loadedchunks`, `/autosave`, `/ticktimes`, `/fillbiome`, `/grow`, `/enderchest`, `/waypoint`, `/spawn`, `/lifetime`, `/unload`, `/perimeterinfo`, `/removeentity` and `/dig-all`.
 - **Bundled WorldEdit 6.1**: Run `/carpet worldEdit true` (or `/carpet setDefault worldEdit true`) to enable full WorldEdit in singleplayer (`//wand`, `//pos1`, `//pos2`, `//set`, `//replace`, `//copy`, `//paste`, `//rotate`, `//flip`, `//stack`, `//move`, `//undo`, `//redo`, `//sphere`, `//cyl`, `//brush`, `//schem`, etc.), with WorldEditCUI selection rendering and `worldEditItemFrameFix` support.
 
 ## Available singleplayer rules
 
-Browse all 100 registered singleplayer rules below. Defaults apply before `carpet.conf` overrides; `/carpet <rule>` shows details and accepted values.
+Browse all 104 registered singleplayer rules below. Defaults apply before `carpet.conf` overrides; `/carpet <rule>` shows details and accepted values.
 
 <details>
-<summary>Show all 100 rules, defaults and categories</summary>
+<summary>Show all 104 rules, defaults and categories</summary>
 
 | Rule | Default | Categories | Description |
 | --- | --- | --- | --- |
@@ -68,6 +68,7 @@ Browse all 100 registered singleplayer rules below. Defaults apply before `carpe
 | `commandMore` | `false` | commands, creative, kisde | Enables /more to fill your held item to its maximum stack size |
 | `commandPerimeterInfo` | `true` | commands | Enables /perimeterinfo command to scan for spawnable spots around a position |
 | `commandPing` | `true` | commands | Enables /ping for players to get their ping |
+| `commandPlayer` | `true` | commands | Enables /player command to spawn and control fake players |
 | `commandRemoveEntity` | `true` | commands, creative | Enables /removeentity command to remove matched non-player entities |
 | `commandSpawn` | `true` | commands | Enables /spawn command to inspect mobcaps and spawned entities |
 | `commandTick` | `true` | commands | Enables /tick command to control game speed, freeze, step, and warp |
@@ -93,6 +94,8 @@ Browse all 100 registered singleplayer rules below. Defaults apply before `carpe
 | `doorDeregistrationTime` | `1200` | creative | Customizable village door deregistration time in ticks |
 | `endGatewayCooldown` | `true` | survival, kisde | Toggle for end gateway cooldown |
 | `explosionNoBlockDamage` | `false` | tnt | Explosions won't destroy blocks |
+| `fakePlayerDropInventoryOnKill` | `false` | feature, kisde | Drops fake player inventories on /player kill or /kill, even with keepInventory |
+| `fakePlayerFallDamage` | `true` | creative, kisde | Toggle whether fake players take fall damage |
 | `farmlandBug` | `false` | experimental | Prevents falling entities from trampling farmland |
 | `fillLimit` | `32768` | creative | Customizable fill/clone volume limit |
 | `fillUpdates` | `true` | creative | fill/clone commands cause block updates |
@@ -116,6 +119,7 @@ Browse all 100 registered singleplayer rules below. Defaults apply before `carpe
 | `pushLimit` | `12` | creative | Customizable piston push limit |
 | `quasiConnectivity` | `true` | creative | Pistons, droppers and dispensers react if block above them is powered |
 | `railPowerLimit` | `9` | creative | Customizable powered rail power range |
+| `removeFakePlayerSkins` | `false` | feature | Removes skins from fake players to avoid Mojang API lookups |
 | `removeTNTVelocity` | `false` | creative, tnt | Removes all initial velocity from primed TNT |
 | `renewableDragonEggs` | `false` | experimental, feature | Respawned Ender Dragons drop a new Dragon Egg on death |
 | `renewableElderGuardians` | `false` | experimental, feature | Guardians struck by lightning turn into Elder Guardians |

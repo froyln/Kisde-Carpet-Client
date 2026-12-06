@@ -18,6 +18,7 @@ import dev.bulletcarpet.singleplayer.commands.CommandLoadedChunks;
 import dev.bulletcarpet.singleplayer.commands.CommandMore;
 import dev.bulletcarpet.singleplayer.commands.CommandPerimeterInfo;
 import dev.bulletcarpet.singleplayer.commands.CommandPing;
+import dev.bulletcarpet.singleplayer.commands.CommandPlayer;
 import dev.bulletcarpet.singleplayer.commands.CommandRemoveEntity;
 import dev.bulletcarpet.singleplayer.commands.CommandSpawn;
 import dev.bulletcarpet.singleplayer.commands.CommandSubscribe;
@@ -93,6 +94,7 @@ public final class SingleplayerCarpetServer {
             handler.registerCommand(new CommandPerimeterInfo());
             handler.registerCommand(new CommandRemoveEntity());
             handler.registerCommand(new CommandDigAll());
+            handler.registerCommand(new CommandPlayer());
         }
         WorldEditBridge.onServerLoaded(server);
     }
