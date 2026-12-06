@@ -74,6 +74,11 @@ public class CommandCameraMode extends CommandBase {
         }
         EntityPlayerMP player = getCommandSenderAsPlayer(sender);
         if (isSpectatorShortcut) {
+            if (SingleplayerCarpetSettings.cameraModeSurvivalRestrictions
+                    && player.interactionManager.getGameType() == GameType.SURVIVAL
+                    && (player.isBurning() || player.fallDistance > 0.0F || player.isInLava() || !player.onGround)) {
+                throw new CommandException("Cannot enter camera mode while in danger or airborne");
+            }
             if (SingleplayerCarpetSettings.cameraModeRestoreLocation && !player.isSpectator()) {
                 SAVED.put(player.getUniqueID(), new SavedLocation(player));
             }

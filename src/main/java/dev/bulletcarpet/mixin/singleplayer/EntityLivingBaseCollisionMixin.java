@@ -7,7 +7,10 @@ import net.minecraft.entity.player.EntityPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.List;
 
 @Mixin(EntityLivingBase.class)
 public abstract class EntityLivingBaseCollisionMixin {
@@ -23,5 +26,19 @@ public abstract class EntityLivingBaseCollisionMixin {
                 && SingleplayerCarpetSettings.disablePlayerCollision) {
             ci.cancel();
         }
+    }
+
+    @Redirect(
+            method = "collideWithNearbyEntities()V",
+            at = @At(value = "INVOKE", target = "Ljava/util/List;size()I", ordinal = 2)
+    )
+    private int kisde$maxEntityCollisions(List<?> list) {
+        Entity self = (Entity) (Object) this;
+        int size = list.size();
+        if (SingleplayerCarpetSettings.isActiveForWorld(self.world)
+                && SingleplayerCarpetSettings.maxEntityCollisions > 0) {
+            return Math.min(size, SingleplayerCarpetSettings.maxEntityCollisions);
+        }
+        return size;
     }
 }

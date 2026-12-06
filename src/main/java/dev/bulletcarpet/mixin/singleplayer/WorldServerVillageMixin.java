@@ -7,6 +7,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(WorldServer.class)
@@ -17,7 +19,7 @@ public abstract class WorldServerVillageMixin {
     )
     private void kisde$tickVillages(VillageCollection collection) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
-                || SingleplayerCarpetSettings.tickVillages) {
+                || (SingleplayerCarpetSettings.tickVillages && !SingleplayerCarpetSettings.freezeVillageChanges)) {
             collection.tick();
         }
     }
@@ -31,5 +33,14 @@ public abstract class WorldServerVillageMixin {
                 || SingleplayerCarpetSettings.tickVillages) {
             siege.tick();
         }
+    }
+
+    @ModifyConstant(method = "updateEntities()V", constant = @Constant(intValue = 300))
+    private int kisde$dimensionLoadingTimeout(int original) {
+        if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
+                && SingleplayerCarpetSettings.dimensionLoading) {
+            return Integer.MAX_VALUE;
+        }
+        return original;
     }
 }

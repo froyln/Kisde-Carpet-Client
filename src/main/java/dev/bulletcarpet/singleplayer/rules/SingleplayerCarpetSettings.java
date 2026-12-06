@@ -806,6 +806,194 @@ public final class SingleplayerCarpetSettings {
     )
     public static boolean oreUpdateSuppressor = false;
 
+    @CarpetRule(
+            desc = "Disables players in /c spectator mode from spectating other players",
+            category = {COMMANDS}
+    )
+    public static boolean cameraModeDisableSpectatePlayers = false;
+
+    @CarpetRule(
+            desc = "Restricts using /c in survival mode while falling, burning, or in danger",
+            category = {COMMANDS, SURVIVAL}
+    )
+    public static boolean cameraModeSurvivalRestrictions = false;
+
+    @CarpetRule(
+            desc = "Allows /tp to teleport players across dimensions",
+            category = {CREATIVE}
+    )
+    public static boolean tpAcrossDimensions = true;
+
+    @CarpetRule(
+            desc = "Sets the TNT explosion raycast random value (-1 for vanilla random)",
+            category = {TNT},
+            options = {"-1", "0", "0.5", "1"},
+            strict = false
+    )
+    public static double tntRandomRange = -1.0D;
+
+    @CarpetRule(
+            desc = "Enables adjustable random angle behavior for primed TNT",
+            category = {TNT}
+    )
+    public static boolean TNTAdjustableRandomAngle = false;
+
+    @CarpetRule(
+            desc = "Merges stationary primed TNT entities with the same fuse",
+            category = {TNT}
+    )
+    public static boolean mergeTNT = false;
+
+    @CarpetRule(
+            desc = "Limits entity-to-entity collisions per tick (0 = vanilla unlimited)",
+            category = {EXPERIMENTAL},
+            options = {"0", "1", "8", "20"},
+            strict = false,
+            validator = "validateNonNegativeInt"
+    )
+    public static int maxEntityCollisions = 0;
+
+    @CarpetRule(
+            desc = "Disables the NBT packet size limit that causes book banning",
+            category = {BUGFIX}
+    )
+    public static boolean disableBookBan = false;
+
+    @CarpetRule(
+            desc = "Removes the 30-second keep-alive connection timeout on LAN",
+            category = {BUGFIX}
+    )
+    public static boolean removeConnectionTimeout = false;
+
+    @CarpetRule(
+            desc = "Keeps Nether and End dimensions ticking even when no players are inside",
+            category = {FEATURE}
+    )
+    public static boolean dimensionLoading = false;
+
+    @CarpetRule(
+            desc = "Freezes village door and structure updates",
+            category = {CREATIVE}
+    )
+    public static boolean freezeVillageChanges = false;
+
+    @CarpetRule(
+            desc = "Suppresses block added and break callbacks during block replacement",
+            category = {EXPERIMENTAL, CREATIVE, VASTECH}
+    )
+    public static boolean disableBlockSelfChecks = false;
+
+    @CarpetRule(
+            desc = "Converts ClassCastException in suppression-guarded block updates into suppression exceptions",
+            category = {BUGFIX, VASTECH}
+    )
+    public static boolean castSuppressorCrashFix = false;
+
+    @CarpetRule(
+            desc = "Permanent fires on netherrack/magma do not schedule random updates",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean calmNetherFires = false;
+
+    @CarpetRule(
+            desc = "Prevents mounting animals when holding their breeding food",
+            category = {BUGFIX}
+    )
+    public static boolean breedingMountingDisabled = false;
+
+    @CarpetRule(
+            desc = "Redstone dust visually and functionally connects to redstone ore",
+            category = {EXPERIMENTAL, FEATURE}
+    )
+    public static boolean redstoneOreRedirectsDust = false;
+
+    @CarpetRule(
+            desc = "Restores 1.8 piston double retraction behavior",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean doubleRetraction = false;
+
+    @CarpetRule(
+            desc = "Extends quasi-connectivity range for pistons and dispensers",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean extendedConnectivity = false;
+
+    @CarpetRule(
+            desc = "Glazed terracotta behind a repeater multiplies its delay",
+            category = {EXPERIMENTAL, CREATIVE}
+    )
+    public static boolean repeaterPoweredTerracotta = false;
+
+    @CarpetRule(
+            desc = "Displays active mob AI tasks in their custom nametag",
+            category = {CREATIVE}
+    )
+    public static boolean displayMobAI = false;
+
+    @CarpetRule(
+            desc = "Combines potion durations when drinking multiple potions, capped in gameticks (0 = off)",
+            category = {FEATURE},
+            options = {"0", "12000", "72000"},
+            strict = false,
+            validator = "validateNonNegativeInt"
+    )
+    public static int combinePotionDuration = 0;
+
+    @CarpetRule(
+            desc = "Fixes elytra deployment check on the server",
+            category = {BUGFIX}
+    )
+    public static boolean elytraCheckFix = false;
+
+    @CarpetRule(
+            desc = "Villagers drop their inventory items when killed",
+            category = {BUGFIX}
+    )
+    public static boolean villagerInventoryDropFix = false;
+
+    @CarpetRule(
+            desc = "Fixes dismount behavior that leads to ghost riders",
+            category = {BUGFIX}
+    )
+    public static boolean dismountFix = false;
+
+    @CarpetRule(
+            desc = "Updates the /log HUD tab footer every gametick instead of every second",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean updateTabEveryGametick = false;
+
+    @CarpetRule(
+            desc = "Saves and reloads active fake players across singleplayer world restarts",
+            category = {FEATURE}
+    )
+    public static boolean reloadFakePlayers = false;
+
+    @CarpetRule(
+            desc = "Fake players record statistics in the world",
+            category = {FEATURE}
+    )
+    public static boolean fakePlayerStats = false;
+
+    @CarpetRule(
+            desc = "Prevents item frame duplication when broken by pistons/explosions",
+            category = {BUGFIX}
+    )
+    public static boolean duplicationFixItemFrame = false;
+
+    @CarpetRule(
+            desc = "Prevents moving TNT duplication with pistons",
+            category = {BUGFIX}
+    )
+    public static boolean duplicationFixMovingTNT = false;
+
+    @CarpetRule(
+            desc = "Prevents moving rail duplication with pistons",
+            category = {BUGFIX}
+    )
+    public static boolean duplicationFixMovingRail = false;
+
     private static final Map<String, ParsedRule> RULES_BY_LOWER = new LinkedHashMap<>();
     private static volatile boolean locked = false;
     private static volatile Path activeConfFile = null;

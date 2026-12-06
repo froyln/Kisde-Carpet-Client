@@ -4,6 +4,7 @@ import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -20,18 +21,77 @@ public abstract class WorldUpdatesMixin {
 
     @Inject(method = "notifyNeighborsOfStateChange(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Z)V", at = @At("HEAD"), cancellable = true)
     private void kisde$skipNotifyNeighbors(BlockPos pos, Block blockType, boolean updateObservers, CallbackInfo ci) {
-        if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
-                && SingleplayerCarpetSettings.totallyNoBlockUpdates) {
+        World self = (World) (Object) this;
+        if (!SingleplayerCarpetSettings.isActiveForServerWorld(self)) {
+            return;
+        }
+        if (SingleplayerCarpetSettings.totallyNoBlockUpdates) {
             ci.cancel();
+            return;
+        }
+        if (SingleplayerCarpetSettings.extendedConnectivity) {
+            BlockPos posd = pos.down();
+            self.neighborChanged(posd.west(), blockType, pos);
+            self.neighborChanged(posd.east(), blockType, pos);
+            self.neighborChanged(posd.down(), blockType, pos);
+            self.neighborChanged(posd.north(), blockType, pos);
+            self.neighborChanged(posd.south(), blockType, pos);
+            if (updateObservers) {
+                self.observedNeighborChanged(posd.west(), blockType, posd);
+                self.observedNeighborChanged(posd.east(), blockType, posd);
+                self.observedNeighborChanged(posd.down(), blockType, posd);
+                self.observedNeighborChanged(posd.north(), blockType, posd);
+                self.observedNeighborChanged(posd.south(), blockType, posd);
+            }
         }
     }
 
     @Inject(method = "notifyNeighborsOfStateExcept(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Lnet/minecraft/util/EnumFacing;)V", at = @At("HEAD"), cancellable = true)
     private void kisde$skipNotifyNeighborsExcept(BlockPos pos, Block blockType, EnumFacing skipSide, CallbackInfo ci) {
-        if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
-                && SingleplayerCarpetSettings.totallyNoBlockUpdates) {
-            ci.cancel();
+        World self = (World) (Object) this;
+        if (!SingleplayerCarpetSettings.isActiveForServerWorld(self)) {
+            return;
         }
+        if (SingleplayerCarpetSettings.totallyNoBlockUpdates) {
+            ci.cancel();
+            return;
+        }
+        if (SingleplayerCarpetSettings.extendedConnectivity) {
+            BlockPos posd = pos.down();
+            if (skipSide != EnumFacing.WEST) {
+                self.neighborChanged(posd.west(), blockType, posd);
+            }
+            if (skipSide != EnumFacing.EAST) {
+                self.neighborChanged(posd.east(), blockType, posd);
+            }
+            if (skipSide != EnumFacing.DOWN) {
+                self.neighborChanged(posd.down(), blockType, posd);
+            }
+            if (skipSide != EnumFacing.NORTH) {
+                self.neighborChanged(posd.north(), blockType, posd);
+            }
+            if (skipSide != EnumFacing.SOUTH) {
+                self.neighborChanged(posd.south(), blockType, posd);
+            }
+        }
+    }
+
+    @Redirect(
+            method = "updateEntityWithOptionalForce(Lnet/minecraft/entity/Entity;Z)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;dismountRidingEntity()V")
+    )
+    private void kisde$dismountFix(Entity entity) {
+        World self = (World) (Object) this;
+        if (SingleplayerCarpetSettings.isActiveForServerWorld(self) && SingleplayerCarpetSettings.dismountFix) {
+            EntityRidingAccessor accessor = (EntityRidingAccessor) entity;
+            Entity mount = accessor.kisde$getRidingEntity();
+            if (mount != null) {
+                accessor.kisde$setRidingEntity(null);
+                ((EntityRidingAccessor) mount).kisde$removePassenger(entity);
+            }
+            return;
+        }
+        entity.dismountRidingEntity();
     }
 
     @Inject(method = "updateObservingBlocksAt(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;)V", at = @At("HEAD"), cancellable = true)
@@ -84,6 +144,15 @@ public abstract class WorldUpdatesMixin {
                 SingleplayerMixinState.LOGGER.info("Update suppression caught at {}", pos);
             } else {
                 SingleplayerMixinState.LOGGER.warn("Update suppression caught at {}", pos, e);
+            }
+        } catch (ClassCastException e) {
+            if (!SingleplayerCarpetSettings.castSuppressorCrashFix) {
+                throw e;
+            }
+            if (SingleplayerCarpetSettings.disableUpdateSuppressionLogging) {
+                SingleplayerMixinState.LOGGER.info("Cast suppressor caught at {}", pos);
+            } else {
+                SingleplayerMixinState.LOGGER.warn("Cast suppressor caught at {}", pos, e);
             }
         }
     }

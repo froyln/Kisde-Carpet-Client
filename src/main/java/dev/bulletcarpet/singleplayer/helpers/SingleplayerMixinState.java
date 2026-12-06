@@ -1,11 +1,21 @@
 package dev.bulletcarpet.singleplayer.helpers;
 
+import dev.bulletcarpet.mixin.singleplayer.EntityAITasksAccessor;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ai.EntityAIBase;
+import net.minecraft.entity.ai.EntityAITasks;
 import net.minecraft.entity.monster.EntityHusk;
 import net.minecraft.entity.monster.EntityShulker;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.play.server.SPacketRespawn;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -14,6 +24,8 @@ import java.util.Set;
 
 public final class SingleplayerMixinState {
     public static final Logger LOGGER = LogManager.getLogger("Kisde-Carpet");
+
+    public static final Set<BlockPos> PISTON_DUPE_FIX_LOCATIONS = new HashSet<>();
 
     public static final ThreadLocal<Boolean> IGNORE_CHEST_OBSTRUCTION = new ThreadLocal<Boolean>() {
         @Override
@@ -32,6 +44,87 @@ public final class SingleplayerMixinState {
     public static final List<Biome.SpawnListEntry> HUSK_SPAWN =
             Collections.singletonList(new Biome.SpawnListEntry(EntityHusk.class, 10, 4, 4));
 
+    private static volatile Field aiTaskActionField;
+
     private SingleplayerMixinState() {
+    }
+
+    public static String describeExecutingTasks(EntityAITasks tasks) {
+        if (tasks == null) {
+            return "";
+        }
+        Set<?> executing = ((EntityAITasksAccessor) tasks).kisde$getExecutingTaskEntries();
+        if (executing == null || executing.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Object entry : executing) {
+            if (entry == null) {
+                continue;
+            }
+            Object action = extractAiAction(entry);
+            if (action != null) {
+                if (sb.length() > 0) {
+                    sb.append(", ");
+                }
+                sb.append(action.getClass().getSimpleName());
+            }
+        }
+        return sb.toString();
+    }
+
+    private static Object extractAiAction(Object entry) {
+        Field f = aiTaskActionField;
+        if (f == null) {
+            for (Field candidate : entry.getClass().getDeclaredFields()) {
+                if (EntityAIBase.class.isAssignableFrom(candidate.getType())) {
+                    candidate.setAccessible(true);
+                    aiTaskActionField = candidate;
+                    f = candidate;
+                    break;
+                }
+            }
+        }
+        if (f == null) {
+            return null;
+        }
+        try {
+            return f.get(entry);
+        } catch (IllegalAccessException e) {
+            return null;
+        }
+    }
+
+    public static void teleportPlayerAcrossDimensions(MinecraftServer server, EntityPlayerMP player, EntityPlayerMP target) {
+        double x = target.posX;
+        double y = target.posY;
+        double z = target.posZ;
+        WorldServer worldFrom = (WorldServer) player.world;
+        WorldServer worldTo = (WorldServer) target.world;
+        int dimension = worldTo.provider.getDimensionType().getId();
+        player.dimension = dimension;
+
+        player.connection.sendPacket(new SPacketRespawn(
+                dimension,
+                worldFrom.getDifficulty(),
+                worldFrom.getWorldInfo().getTerrainType(),
+                player.interactionManager.getGameType()
+        ));
+        server.getPlayerList().updatePermissionLevel(player);
+        worldFrom.removeEntityDangerously(player);
+        player.isDead = false;
+        player.setLocationAndAngles(x, y, z, target.rotationYaw, target.rotationPitch);
+
+        worldFrom.updateEntityWithOptionalForce(player, false);
+        worldTo.spawnEntity(player);
+        worldTo.updateEntityWithOptionalForce(player, false);
+
+        player.setWorld(worldTo);
+        server.getPlayerList().preparePlayer(player, worldFrom);
+
+        player.setPositionAndUpdate(x, y, z);
+        player.interactionManager.setWorld(worldTo);
+        server.getPlayerList().updateTimeAndWeatherForPlayer(player, worldTo);
+        server.getPlayerList().syncPlayerInventory(player);
     }
 }

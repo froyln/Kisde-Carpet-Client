@@ -32,7 +32,8 @@ public class CommandLog extends CommandBase {
     }
 
     public static void tick(MinecraftServer server) {
-        if (SUBS.isEmpty() || (server.getTickCounter() % 20 != 0)) {
+        int interval = SingleplayerCarpetSettings.updateTabEveryGametick ? 1 : 20;
+        if (SUBS.isEmpty() || (server.getTickCounter() % interval != 0)) {
             return;
         }
         long[] times = server.tickTimeArray;

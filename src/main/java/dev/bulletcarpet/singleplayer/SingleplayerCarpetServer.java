@@ -52,29 +52,39 @@ import dev.bulletcarpet.singleplayer.commands.CommandUnload13;
 import dev.bulletcarpet.singleplayer.commands.CommandVillage;
 import dev.bulletcarpet.singleplayer.commands.CommandWaypoint;
 import dev.bulletcarpet.singleplayer.commands.CommandZetBlock;
+import dev.bulletcarpet.singleplayer.fakeplayer.EntityPlayerMPFake;
 import dev.bulletcarpet.singleplayer.fakeplayer.PlayerControlHelper;
 import dev.bulletcarpet.singleplayer.helpers.CarefulDropHelper;
 import dev.bulletcarpet.singleplayer.helpers.HopperCounter;
 import dev.bulletcarpet.singleplayer.helpers.LifeTimeTrackerHelper;
 import dev.bulletcarpet.singleplayer.helpers.PlayerSitHelper;
+import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.helpers.SupplierCounter;
 import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import dev.bulletcarpet.singleplayer.worldedit.WorldEditBridge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.command.CommandHandler;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.world.GameType;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class SingleplayerCarpetServer {
     private static final Logger LOGGER = LogManager.getLogger("Kisde-Carpet");
     private static volatile IntegratedServer activeServer;
+    private static boolean pendingReloadFakePlayers = false;
 
     private SingleplayerCarpetServer() {
     }
@@ -148,11 +158,16 @@ public final class SingleplayerCarpetServer {
             handler.registerCommand(new CommandZetBlock());
         }
         WorldEditBridge.onServerLoaded(server);
+        pendingReloadFakePlayers = SingleplayerCarpetSettings.reloadFakePlayers;
     }
 
     public static void onServerTick(IntegratedServer server) {
         if (activeServer != server) {
             return;
+        }
+        if (pendingReloadFakePlayers && server.getPlayerList() != null && !server.getPlayerList().getPlayers().isEmpty()) {
+            pendingReloadFakePlayers = false;
+            loadSavedFakePlayers(server);
         }
         WorldEditBridge.onStartTick();
         PlayerSitHelper.tick(server);
@@ -165,6 +180,8 @@ public final class SingleplayerCarpetServer {
         if (activeServer != server) {
             return;
         }
+        saveFakePlayers(server);
+        pendingReloadFakePlayers = false;
         WorldEditBridge.onServerStopping();
         PlayerControlHelper.stopAll();
         PlayerSitHelper.clear();
@@ -178,8 +195,52 @@ public final class SingleplayerCarpetServer {
         CommandLog.clear();
         CommandTickingArea.clear();
         CommandLazyChunkBehavior.clear();
+        SingleplayerMixinState.PISTON_DUPE_FIX_LOCATIONS.clear();
         SingleplayerCarpetSettings.resetAndClear();
         activeServer = null;
+    }
+
+    private static void saveFakePlayers(IntegratedServer server) {
+        File botFile = server.getActiveAnvilConverter().getFile(server.getFolderName(), "bot.conf");
+        if (!SingleplayerCarpetSettings.reloadFakePlayers) {
+            if (botFile.exists()) {
+                botFile.delete();
+            }
+            return;
+        }
+        List<String> lines = new ArrayList<>();
+        if (server.getPlayerList() != null) {
+            for (EntityPlayerMP p : server.getPlayerList().getPlayers()) {
+                if (p instanceof EntityPlayerMPFake) {
+                    lines.add(EntityPlayerMPFake.getInfo(p));
+                }
+            }
+        }
+        try (FileWriter fw = new FileWriter(botFile)) {
+            for (String line : lines) {
+                fw.write(line + "\n");
+            }
+        } catch (IOException e) {
+            LOGGER.warn("Failed to write bot.conf", e);
+        }
+    }
+
+    private static void loadSavedFakePlayers(IntegratedServer server) {
+        File botFile = server.getActiveAnvilConverter().getFile(server.getFolderName(), "bot.conf");
+        if (!botFile.isFile()) {
+            return;
+        }
+        try (BufferedReader br = new BufferedReader(new FileReader(botFile))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                line = line.trim();
+                if (!line.isEmpty()) {
+                    EntityPlayerMPFake.create(line, server);
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.warn("Failed to reload fake players from bot.conf", e);
+        }
     }
 
     public static MinecraftServer getActiveServer() {

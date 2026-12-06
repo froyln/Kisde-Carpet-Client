@@ -98,6 +98,21 @@
     "singleplayer.NetHandlerWorldEditCUIMixin",
     "singleplayer.ChunkProviderServerAccessor",
     "singleplayer.EntityPlayerMPActionPackMixin",
-    "singleplayer.PlayerListInvoker"
+    "singleplayer.PlayerListInvoker",
+    "singleplayer.PacketBufferBookBanMixin",
+    "singleplayer.BlockFireMixin",
+    "singleplayer.BlockRedstoneWireMixin",
+    "singleplayer.EntityVillagerDropMixin",
+    "singleplayer.EntityPlayerSpectateMixin",
+    "singleplayer.EntityMobAIMixin",
+    "singleplayer.ChunkBlockSelfCheckMixin",
+    "singleplayer.BlockRailBaseMixin",
+    "singleplayer.EntityItemFrameMixin",
+    "singleplayer.AbstractChestHorseMixin",
+    "singleplayer.NetHandlerLoginServerMixin",
+    "singleplayer.BlockRedstoneDiodeMixin",
+    "singleplayer.CommandTPMixin",
+    "singleplayer.EntityRidingAccessor",
+    "singleplayer.EntityAITasksAccessor"
   ]
 }

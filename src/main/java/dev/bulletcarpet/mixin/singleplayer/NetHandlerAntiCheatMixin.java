@@ -3,10 +3,13 @@ package dev.bulletcarpet.mixin.singleplayer;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(NetHandlerPlayServer.class)
 public abstract class NetHandlerAntiCheatMixin {
@@ -31,5 +34,18 @@ public abstract class NetHandlerAntiCheatMixin {
             return Float.MAX_VALUE;
         }
         return original;
+    }
+
+    @Redirect(
+            method = "processEntityAction(Lnet/minecraft/network/play/client/CPacketEntityAction;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayerMP;motionY:D", opcode = Opcodes.GETFIELD)
+    )
+    private double kisde$elytraCheckFix(EntityPlayerMP playerIn) {
+        if (playerIn != null
+                && SingleplayerCarpetSettings.isActiveForServerWorld(playerIn.world)
+                && SingleplayerCarpetSettings.elytraCheckFix) {
+            return -1.0D;
+        }
+        return playerIn.motionY;
     }
 }
