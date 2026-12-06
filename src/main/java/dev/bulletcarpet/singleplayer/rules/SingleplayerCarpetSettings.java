@@ -1,6 +1,7 @@
 package dev.bulletcarpet.singleplayer.rules;
 
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
+import net.minecraft.block.BlockFalling;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -792,6 +793,19 @@ public final class SingleplayerCarpetSettings {
     )
     public static boolean commandControlPlayer = false;
 
+    @CarpetRule(
+            desc = "Sets BlockFalling.fallInstantly to true, making falling blocks fall instantly",
+            category = {CREATIVE},
+            validator = "validateInstantFallingFlag"
+    )
+    public static boolean instantFallingFlag = false;
+
+    @CarpetRule(
+            desc = "Emerald ore receiving a block update throws a StackOverflowError, simulating an update suppressor",
+            category = {CREATIVE}
+    )
+    public static boolean oreUpdateSuppressor = false;
+
     private static final Map<String, ParsedRule> RULES_BY_LOWER = new LinkedHashMap<>();
     private static volatile boolean locked = false;
     private static volatile Path activeConfFile = null;
@@ -836,6 +850,15 @@ public final class SingleplayerCarpetSettings {
         } catch (NumberFormatException e) {
             return false;
         }
+    }
+
+    @SuppressWarnings("unused")
+    private static boolean validateInstantFallingFlag(String value) {
+        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+            return false;
+        }
+        BlockFalling.fallInstantly = Boolean.parseBoolean(value);
+        return true;
     }
 
     public static boolean isLocked() {
@@ -937,6 +960,7 @@ public final class SingleplayerCarpetSettings {
         for (ParsedRule rule : RULES_BY_LOWER.values()) {
             rule.resetToDefault();
         }
+        BlockFalling.fallInstantly = false;
     }
 
     public static void loadFromConf(Path confFile) throws IOException {

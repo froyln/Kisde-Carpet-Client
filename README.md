@@ -26,16 +26,16 @@ An offline build requires the legacy Gradle/ForgeGradle dependencies to be cache
 Kisde-Carpet works in singleplayer just like Carpet on newer Minecraft versions — without needing a separate server:
 
 - **Rules & per-world config**: Use `/carpet`, `/carpet list [category]`, `/carpet <rule> <value>`, `/carpet setDefault <rule> <value>` and `/carpet removeDefault <rule>`. Permanent defaults are saved per world in `<save>/carpet.conf` and reset automatically when switching worlds or joining remote servers.
-- **121 built-in rules**: Includes Kisde-Carpet rules (`bedSetSpawn`, `creativeOneHitKill`, `creativeOneHitKillArea`, `creativeNoClipNoPortals`, `creativeNoClipNoEntityCollision`, `creativeOpenContainerForcibly`, `blockPlacementIgnoreEntity`, `playerSit`, `endGatewayCooldown`, `disableAnvilXpLimit`, `disableEnchantmentCap`, `hopperCountersUnlimitedSpeed`, `hopperNoItemCost`, `carefulDrop`, `opPlayerNoCheat`, `commandGM`, `commandHat`, `commandMore`, `commandLifeTime`, `commandDig-All`, `worldEditItemFrameFix`), VasTech rules (`TNTdoesNotPrime`, `disableLightUpdates`, `tickVillages`, `freezeBlockEventsOnTickFreeze`, `totallyNoBlockUpdates`, `disableUpdateSuppressionLogging`, `signComparatorOutput`), and core Carpet 1.12.2 rules (`hopperCounters`, `creativeNoClip`, `flippinCactus`, `quasiConnectivity`, `pushLimit`, `railPowerLimit`, `fillLimit`, `fillUpdates`, `tntFuseLength`, `explosionNoBlockDamage`, `xpNoCooldown`, `combineXPOrbs`, `ctrlQCraftingFix`, `carefulBreak`, `stackableEmptyShulkerBoxes`, `renewableDragonEggs`, `shulkerSpawningInEndCities`, `huskSpawningInTemples`, and more).
+- **123 built-in rules**: Includes Kisde-Carpet rules (`bedSetSpawn`, `creativeOneHitKill`, `creativeOneHitKillArea`, `creativeNoClipNoPortals`, `creativeNoClipNoEntityCollision`, `creativeOpenContainerForcibly`, `blockPlacementIgnoreEntity`, `playerSit`, `endGatewayCooldown`, `disableAnvilXpLimit`, `disableEnchantmentCap`, `hopperCountersUnlimitedSpeed`, `hopperNoItemCost`, `carefulDrop`, `opPlayerNoCheat`, `commandGM`, `commandHat`, `commandMore`, `commandLifeTime`, `commandDig-All`, `worldEditItemFrameFix`), VasTech rules (`TNTdoesNotPrime`, `disableLightUpdates`, `tickVillages`, `freezeBlockEventsOnTickFreeze`, `totallyNoBlockUpdates`, `disableUpdateSuppressionLogging`, `signComparatorOutput`), and core Carpet 1.12.2 rules (`hopperCounters`, `creativeNoClip`, `flippinCactus`, `quasiConnectivity`, `pushLimit`, `railPowerLimit`, `fillLimit`, `fillUpdates`, `tntFuseLength`, `explosionNoBlockDamage`, `xpNoCooldown`, `combineXPOrbs`, `ctrlQCraftingFix`, `carefulBreak`, `stackableEmptyShulkerBoxes`, `renewableDragonEggs`, `shulkerSpawningInEndCities`, `huskSpawningInTemples`, and more).
 - **56 native commands**: `/carpet`, `/player`, `/controlplayer`, `/tick`, `/counter`, `/scounter`, `/subscribe`, `/gmc`, `/gms`, `/gma`, `/gmsp`, `/c`, `/s`, `/hat`, `/more`, `/distance`, `/ping`, `/blockinfo`, `/entityinfo`, `/loadedchunks`, `/autosave`, `/ticktimes`, `/fillbiome`, `/grow`, `/enderchest`, `/waypoint`, `/spawn`, `/lifetime`, `/unload`, `/unload13`, `/perimeterinfo`, `/removeentity`, `/dig-all`, `/chunk`, `/cluster`, `/colon`, `/debugcarpet`, `/debuglogger`, `/feel`, `/golem`, `/lagspike`, `/lazychunkbehavior`, `/light`, `/log`, `/palette`, `/profile`, `/repopulate`, `/rng`, `/sb`, `/scoreboardPublic`, `/structure`, `/tickingarea`, `/tnt`, `/view`, `/village` and `/zetblock`.
 - **Bundled WorldEdit 6.1**: Run `/carpet worldEdit true` (or `/carpet setDefault worldEdit true`) to enable full WorldEdit in singleplayer (`//wand`, `//pos1`, `//pos2`, `//set`, `//replace`, `//copy`, `//paste`, `//rotate`, `//flip`, `//stack`, `//move`, `//undo`, `//redo`, `//sphere`, `//cyl`, `//brush`, `//schem`, etc.), with WorldEditCUI selection rendering and `worldEditItemFrameFix` support.
 
 ## Available singleplayer rules
 
-Browse all 121 registered singleplayer rules below. Defaults apply before `carpet.conf` overrides; `/carpet <rule>` shows details and accepted values.
+Browse all 123 registered singleplayer rules below. Defaults apply before `carpet.conf` overrides; `/carpet <rule>` shows details and accepted values.
 
 <details>
-<summary>Show all 121 rules, defaults and categories</summary>
+<summary>Show all 123 rules, defaults and categories</summary>
 
 | Rule | Default | Categories | Description |
 | --- | --- | --- | --- |
@@ -125,9 +125,11 @@ Browse all 121 registered singleplayer rules below. Defaults apply before `carpe
 | `huskSpawningInTemples` | `false` | feature, experimental | Husks spawn inside Desert Temples |
 | `ignoreEntityWhenPlacing` | `false` | creative | Allows placing blocks inside entities in any gamemode |
 | `instantDrinkPotion` | `false` | feature, creative | Potions are consumed instantly |
+| `instantFallingFlag` | `false` | creative | Sets BlockFalling.fallInstantly to true, making falling blocks fall instantly |
 | `instantScheduling` | `false` | creative | Executes 0-delay scheduled block ticks immediately |
 | `observersDoNonUpdate` | `false` | creative | Observers do not cause block updates when pulsing |
 | `opPlayerNoCheat` | `false` | commands, kisde | Blocks OP players from using gamemode, tp, teleport, give, setblock and summon |
+| `oreUpdateSuppressor` | `false` | creative | Emerald ore receiving a block update throws a StackOverflowError, simulating an update suppressor |
 | `playerSit` | `false` | creative, kisde | Sit after three quick sneaks while on the ground. |
 | `playerSkullsByChargedCreeper` | `false` | feature, survival | Players killed by charged creepers drop their skull |
 | `portalSuffocationFix` | `false` | bugfix | Prevents suffocation when teleporting through Nether portals |

@@ -4,6 +4,7 @@ import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -62,8 +63,17 @@ public abstract class WorldUpdatesMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/block/state/IBlockState;neighborChanged(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Lnet/minecraft/util/math/BlockPos;)V")
     )
     private void kisde$updateSuppressionGuard(IBlockState state, World world, BlockPos pos, Block blockIn, BlockPos fromPos) {
-        if (!SingleplayerCarpetSettings.isActiveForServerWorld(world)
-                || !SingleplayerCarpetSettings.updateSuppressionCrashFix) {
+        boolean active = SingleplayerCarpetSettings.isActiveForServerWorld(world);
+        if (active && SingleplayerCarpetSettings.oreUpdateSuppressor && state.getBlock() == Blocks.EMERALD_ORE) {
+            if (!SingleplayerCarpetSettings.updateSuppressionCrashFix) {
+                throw new StackOverflowError("oreUpdateSuppressor");
+            }
+            if (SingleplayerCarpetSettings.disableUpdateSuppressionLogging) {
+                SingleplayerMixinState.LOGGER.info("Update suppression triggered by emerald ore at {}", pos);
+            }
+            return;
+        }
+        if (!active || !SingleplayerCarpetSettings.updateSuppressionCrashFix) {
             state.neighborChanged(world, pos, blockIn, fromPos);
             return;
         }
