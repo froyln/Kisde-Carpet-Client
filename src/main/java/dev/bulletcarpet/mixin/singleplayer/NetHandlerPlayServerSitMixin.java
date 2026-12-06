@@ -1,5 +1,6 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
+import dev.bulletcarpet.singleplayer.fakeplayer.PlayerControlHelper;
 import dev.bulletcarpet.singleplayer.helpers.PlayerSitHelper;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
@@ -34,9 +35,15 @@ public abstract class NetHandlerPlayServerSitMixin {
         player.setEntityActionState(strafe, forward, jumping, PlayerSitHelper.inputSneaking(player, sneaking));
     }
 
+    @Inject(method = "update()V", at = @At("TAIL"))
+    private void kisde$tickPlayerControl(CallbackInfo ci) {
+        PlayerControlHelper.tick((NetHandlerPlayServer) (Object) this);
+    }
+
     @Inject(method = "onDisconnect(Lnet/minecraft/util/text/ITextComponent;)V", at = @At("HEAD"))
     private void kisde$cleanupSeatOnDisconnect(ITextComponent reason, CallbackInfo ci) {
         if (this.player != null) {
+            PlayerControlHelper.stop(this.player, false);
             PlayerSitHelper.remove(this.player);
         }
     }

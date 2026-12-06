@@ -786,6 +786,12 @@ public final class SingleplayerCarpetSettings {
     )
     public static boolean commandLazyChunkBehavior = false;
 
+    @CarpetRule(
+            desc = "Enables OP-only /controlplayer <name|stop> for fake players",
+            category = {COMMANDS, KISDE}
+    )
+    public static boolean commandControlPlayer = false;
+
     private static final Map<String, ParsedRule> RULES_BY_LOWER = new LinkedHashMap<>();
     private static volatile boolean locked = false;
     private static volatile Path activeConfFile = null;

@@ -97,6 +97,7 @@
     "singleplayer.PlayerInteractionWorldEditMixin",
     "singleplayer.NetHandlerWorldEditCUIMixin",
     "singleplayer.ChunkProviderServerAccessor",
-    "singleplayer.EntityPlayerMPActionPackMixin"
+    "singleplayer.EntityPlayerMPActionPackMixin",
+    "singleplayer.PlayerListInvoker"
   ]
 }

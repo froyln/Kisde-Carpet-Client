@@ -7,7 +7,10 @@ import dev.bulletcarpet.singleplayer.commands.CommandCarpet;
 import dev.bulletcarpet.singleplayer.commands.CommandChunk;
 import dev.bulletcarpet.singleplayer.commands.CommandCluster;
 import dev.bulletcarpet.singleplayer.commands.CommandColon;
+import dev.bulletcarpet.singleplayer.commands.CommandControlPlayer;
 import dev.bulletcarpet.singleplayer.commands.CommandCounter;
+import dev.bulletcarpet.singleplayer.commands.CommandDebugCarpet;
+import dev.bulletcarpet.singleplayer.commands.CommandDebugLogger;
 import dev.bulletcarpet.singleplayer.commands.CommandDigAll;
 import dev.bulletcarpet.singleplayer.commands.CommandDistance;
 import dev.bulletcarpet.singleplayer.commands.CommandEnderchest;
@@ -49,6 +52,7 @@ import dev.bulletcarpet.singleplayer.commands.CommandUnload13;
 import dev.bulletcarpet.singleplayer.commands.CommandVillage;
 import dev.bulletcarpet.singleplayer.commands.CommandWaypoint;
 import dev.bulletcarpet.singleplayer.commands.CommandZetBlock;
+import dev.bulletcarpet.singleplayer.fakeplayer.PlayerControlHelper;
 import dev.bulletcarpet.singleplayer.helpers.CarefulDropHelper;
 import dev.bulletcarpet.singleplayer.helpers.HopperCounter;
 import dev.bulletcarpet.singleplayer.helpers.LifeTimeTrackerHelper;
@@ -94,7 +98,10 @@ public final class SingleplayerCarpetServer {
             handler.registerCommand(new CommandChunk());
             handler.registerCommand(new CommandCluster());
             handler.registerCommand(new CommandColon());
+            handler.registerCommand(new CommandControlPlayer());
             handler.registerCommand(new CommandCounter());
+            handler.registerCommand(new CommandDebugCarpet());
+            handler.registerCommand(new CommandDebugLogger());
             handler.registerCommand(new CommandDigAll());
             handler.registerCommand(new CommandDistance());
             handler.registerCommand(new CommandEnderchest());
@@ -159,6 +166,7 @@ public final class SingleplayerCarpetServer {
             return;
         }
         WorldEditBridge.onServerStopping();
+        PlayerControlHelper.stopAll();
         PlayerSitHelper.clear();
         CarefulDropHelper.clear();
         HopperCounter.clearAll();
