@@ -1,0 +1,901 @@
+package dev.bulletcarpet.singleplayer.rules;
+
+import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
+import net.minecraft.command.ICommandSender;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.world.World;
+
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.BUGFIX;
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.COMMANDS;
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.CREATIVE;
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.EXPERIMENTAL;
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.FEATURE;
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.KISDE;
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.SURVIVAL;
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.TNT;
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.VASTECH;
+
+public final class SingleplayerCarpetSettings {
+    public static final String VERSION = "Kisde-Carpet 1.12.2 (Singleplayer)";
+
+    @CarpetRule(
+            desc = "Right-clicking a nearby bed sets your respawn point even during the day or near monsters",
+            category = {SURVIVAL, KISDE}
+    )
+    public static boolean bedSetSpawn = false;
+
+    @CarpetRule(
+            desc = "Prevents flying creative players from entering Nether and End portals.",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean creativeNoClipNoPortals = false;
+
+    @CarpetRule(
+            desc = "Disables entity collision for flying creative players.",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean creativeNoClipNoEntityCollision = false;
+
+    @CarpetRule(
+            desc = "Creative players kill only the attacked entity in one hit.",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean creativeOneHitKill = false;
+
+    @CarpetRule(
+            desc = "Creative players kill entities in one hit; sneaking also kills nearby entities.",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean creativeOneHitKillArea = false;
+
+    @CarpetRule(
+            desc = "Creative players can place blocks inside entities.",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean blockPlacementIgnoreEntity = false;
+
+    @CarpetRule(
+            desc = "Creative players can open physically blocked containers.",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean creativeOpenContainerForcibly = false;
+
+    @CarpetRule(
+            desc = "Sit after three quick sneaks while on the ground.",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean playerSit = false;
+
+    @CarpetRule(
+            desc = "Toggle for end gateway cooldown",
+            category = {SURVIVAL, KISDE}
+    )
+    public static boolean endGatewayCooldown = true;
+
+    @CarpetRule(
+            desc = "Allows anvil operations costing 40 or more levels; still charges the full XP cost",
+            category = {SURVIVAL, KISDE}
+    )
+    public static boolean disableAnvilXpLimit = false;
+
+    @CarpetRule(
+            desc = "Allows /enchant and anvil combining above normal enchantment levels, up to 32767",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean disableEnchantmentCap = false;
+
+    @CarpetRule(
+            desc = "Blocks OP players from using gamemode, tp, teleport, give, setblock and summon",
+            category = {COMMANDS, KISDE}
+    )
+    public static boolean opPlayerNoCheat = false;
+
+    @CarpetRule(
+            desc = "Enables self-only /gmc, /gms, /gma and /gmsp gamemode shortcuts",
+            category = {COMMANDS, CREATIVE, KISDE},
+            options = {"true", "false", "ops", "0", "1", "2", "3", "4"},
+            validator = "validateCommandPermission"
+    )
+    public static String commandGM = "false";
+
+    @CarpetRule(
+            desc = "Enables /hat to equip one held item on your head",
+            category = {COMMANDS, CREATIVE, KISDE},
+            options = {"true", "false", "ops", "0", "1", "2", "3", "4"},
+            validator = "validateCommandPermission"
+    )
+    public static String commandHat = "false";
+
+    @CarpetRule(
+            desc = "Enables /more to fill your held item to its maximum stack size",
+            category = {COMMANDS, CREATIVE, KISDE},
+            options = {"true", "false", "ops", "0", "1", "2", "3", "4"},
+            validator = "validateCommandPermission"
+    )
+    public static String commandMore = "false";
+
+    @CarpetRule(
+            desc = "Empty shulker boxes can stack when dropped or broken",
+            category = {SURVIVAL, FEATURE}
+    )
+    public static boolean stackableEmptyShulkerBoxes = false;
+
+    @CarpetRule(
+            desc = "Hoppers pointing to wool will count items passing through them",
+            category = {COMMANDS, CREATIVE, FEATURE},
+            options = {"off", "wool", "all"}
+    )
+    public static String hopperCounters = "off";
+
+    @CarpetRule(
+            desc = "Wool counter hoppers transfer without normal cooldown.",
+            category = {CREATIVE, KISDE}
+    )
+    public static boolean hopperCountersUnlimitedSpeed = false;
+
+    @CarpetRule(
+            desc = "Wool above a hopper lets it supply items without consuming them.",
+            category = {CREATIVE, SURVIVAL, KISDE}
+    )
+    public static boolean hopperNoItemCost = false;
+
+    @CarpetRule(
+            desc = "Killing entities while sneaking sends drops to your inventory; requires /subscribe carefulDrop",
+            category = {FEATURE, SURVIVAL, KISDE}
+    )
+    public static boolean carefulDrop = false;
+
+    @CarpetRule(
+            desc = "TNT doesn't update when placed against a power source",
+            category = {CREATIVE, TNT}
+    )
+    public static boolean TNTDoNotUpdate = false;
+
+    @CarpetRule(
+            desc = "Prevents existing TNT from priming on redstone neighbor updates",
+            category = {CREATIVE, TNT, VASTECH}
+    )
+    public static boolean TNTdoesNotPrime = false;
+
+    @CarpetRule(
+            desc = "Removes random TNT momentum when primed",
+            category = {CREATIVE, TNT}
+    )
+    public static boolean tntPrimerMomentumRemoved = false;
+
+    @CarpetRule(
+            desc = "Customizable piston push limit",
+            category = {CREATIVE},
+            options = {"10", "12", "14", "100"},
+            strict = false,
+            validator = "validateNonNegativeInt"
+    )
+    public static int pushLimit = 12;
+
+    @CarpetRule(
+            desc = "Customizable powered rail power range",
+            category = {CREATIVE},
+            options = {"9", "15", "30"},
+            strict = false,
+            validator = "validatePositiveInt"
+    )
+    public static int railPowerLimit = 9;
+
+    @CarpetRule(
+            desc = "Players absorb XP instantly, without delay",
+            category = {CREATIVE}
+    )
+    public static boolean xpNoCooldown = false;
+
+    @CarpetRule(
+            desc = "Skips light propagation checks for technical testing",
+            category = {CREATIVE, VASTECH}
+    )
+    public static boolean disableLightUpdates = false;
+
+    @CarpetRule(
+            desc = "Enables village and village siege ticking",
+            category = {CREATIVE, VASTECH}
+    )
+    public static boolean tickVillages = true;
+
+    @CarpetRule(
+            desc = "Customizable fill/clone volume limit",
+            category = {CREATIVE},
+            options = {"32768", "250000", "1000000"},
+            strict = false,
+            validator = "validatePositiveInt"
+    )
+    public static int fillLimit = 32768;
+
+    @CarpetRule(
+            desc = "fill/clone commands cause block updates",
+            category = {CREATIVE}
+    )
+    public static boolean fillUpdates = true;
+
+    @CarpetRule(
+            desc = "Enables /tick command to control game speed, freeze, step, and warp",
+            category = {COMMANDS}
+    )
+    public static boolean commandTick = true;
+
+    @CarpetRule(
+            desc = "Freezes queued block events during tick freeze",
+            category = {CREATIVE, VASTECH}
+    )
+    public static boolean freezeBlockEventsOnTickFreeze = true;
+
+    @CarpetRule(
+            desc = "Creative players can fly through blocks",
+            category = {CREATIVE}
+    )
+    public static boolean creativeNoClip = false;
+
+    @CarpetRule(
+            desc = "Players can flip and rotate blocks when holding a cactus",
+            category = {CREATIVE, SURVIVAL}
+    )
+    public static boolean flippinCactus = false;
+
+    @CarpetRule(
+            desc = "Pistons, droppers and dispensers react if block above them is powered",
+            category = {CREATIVE}
+    )
+    public static boolean quasiConnectivity = true;
+
+    @CarpetRule(
+            desc = "Prevents players from rubberbanding when moving too fast",
+            category = {CREATIVE, SURVIVAL}
+    )
+    public static boolean antiCheatSpeed = false;
+
+    @CarpetRule(
+            desc = "Enables /distance command to measure in-game distance between coordinates",
+            category = {COMMANDS}
+    )
+    public static boolean commandDistance = true;
+
+    @CarpetRule(
+            desc = "Enables /ping for players to get their ping",
+            category = {COMMANDS}
+    )
+    public static boolean commandPing = true;
+
+    @CarpetRule(
+            desc = "Enables /c command to switch into spectator mode",
+            category = {COMMANDS, CREATIVE}
+    )
+    public static boolean commandGMC = false;
+
+    @CarpetRule(
+            desc = "Enables /s command to switch into survival mode",
+            category = {COMMANDS, CREATIVE}
+    )
+    public static boolean commandGMS = false;
+
+    @CarpetRule(
+            desc = "Explosions won't destroy blocks",
+            category = {TNT}
+    )
+    public static boolean explosionNoBlockDamage = false;
+
+    @CarpetRule(
+            desc = "Customizable TNT fuse length in ticks",
+            category = {CREATIVE, TNT},
+            options = {"80", "40", "20", "1"},
+            strict = false,
+            validator = "validateNonNegativeInt"
+    )
+    public static int tntFuseLength = 80;
+
+    @CarpetRule(
+            desc = "Removes all initial velocity from primed TNT",
+            category = {CREATIVE, TNT}
+    )
+    public static boolean removeTNTVelocity = false;
+
+    @CarpetRule(
+            desc = "Sets the horizontal random angle on TNT for debugging of TNT contraptions",
+            category = {TNT},
+            options = {"-1", "0", "90", "180", "270"},
+            strict = false
+    )
+    public static double hardcodeTNTangle = -1.0D;
+
+    @CarpetRule(
+            desc = "Players can always eat cake even when full",
+            category = {CREATIVE}
+    )
+    public static boolean cakeAlwaysEat = false;
+
+    @CarpetRule(
+            desc = "Silverfish drop a gravel item when breaking out of a block",
+            category = {EXPERIMENTAL, SURVIVAL}
+    )
+    public static boolean silverFishDropGravel = false;
+
+    @CarpetRule(
+            desc = "Falling anvils crush stacked ice blocks into packed ice",
+            category = {EXPERIMENTAL, SURVIVAL}
+    )
+    public static boolean renewablePackedIce = false;
+
+    @CarpetRule(
+            desc = "Saplings turn into dead shrubs in hot biomes when no water is nearby",
+            category = {FEATURE, SURVIVAL}
+    )
+    public static boolean desertShrubs = false;
+
+    @CarpetRule(
+            desc = "Guardians struck by lightning turn into Elder Guardians",
+            category = {EXPERIMENTAL, FEATURE}
+    )
+    public static boolean renewableElderGuardians = false;
+
+    @CarpetRule(
+            desc = "Disables entity-to-player pushing collisions",
+            category = {CREATIVE, EXPERIMENTAL}
+    )
+    public static boolean disablePlayerCollision = false;
+
+    @CarpetRule(
+            desc = "Potions are consumed instantly",
+            category = {FEATURE, CREATIVE}
+    )
+    public static boolean instantDrinkPotion = false;
+
+    @CarpetRule(
+            desc = "Prevents players from placing bedrock blocks",
+            category = {FEATURE}
+    )
+    public static boolean disableBedrockPlacement = false;
+
+    @CarpetRule(
+            desc = "Bedrock drops as an item when broken",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean bedrockDropsAsItem = false;
+
+    @CarpetRule(
+            desc = "Customizable scheduled tile tick limit per tick",
+            category = {SURVIVAL, CREATIVE},
+            options = {"1000", "65536", "1000000"},
+            strict = false,
+            validator = "validatePositiveInt"
+    )
+    public static int tileTickLimit = 65536;
+
+    @CarpetRule(
+            desc = "Customizable structure block size limit",
+            category = {CREATIVE},
+            options = {"32", "64", "96", "127"},
+            strict = false,
+            validator = "validatePositiveInt"
+    )
+    public static int structureBlockLimit = 32;
+
+    @CarpetRule(
+            desc = "Suppresses block neighbor, observer and comparator notifications",
+            category = {EXPERIMENTAL, CREATIVE, VASTECH}
+    )
+    public static boolean totallyNoBlockUpdates = false;
+
+    @CarpetRule(
+            desc = "Observers do not cause block updates when pulsing",
+            category = {CREATIVE}
+    )
+    public static boolean observersDoNonUpdate = false;
+
+    @CarpetRule(
+            desc = "Prevents spawn chunks from staying loaded",
+            category = {CREATIVE}
+    )
+    public static boolean disableSpawnChunks = false;
+
+    @CarpetRule(
+            desc = "Spectators do not load or generate chunks",
+            category = {CREATIVE, EXPERIMENTAL}
+    )
+    public static boolean spectatorsDontLoadChunks = false;
+
+    @CarpetRule(
+            desc = "Percentage of players required to sleep to skip the night",
+            category = {SURVIVAL},
+            options = {"0", "50", "100"},
+            strict = false,
+            validator = "validateNonNegativeInt"
+    )
+    public static int sleepingThreshold = 100;
+
+    @CarpetRule(
+            desc = "Nearby XP orbs combine into larger orbs",
+            category = {CREATIVE, SURVIVAL}
+    )
+    public static boolean combineXPOrbs = false;
+
+    @CarpetRule(
+            desc = "Prevents StackOverflowError update suppressors from crashing the game",
+            category = {BUGFIX}
+    )
+    public static boolean updateSuppressionCrashFix = false;
+
+    @CarpetRule(
+            desc = "Logs update suppression tasks as one line instead of a stack trace",
+            category = {BUGFIX, VASTECH}
+    )
+    public static boolean disableUpdateSuppressionLogging = false;
+
+    @CarpetRule(
+            desc = "Always sets joining players into survival mode",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean alwaysSetPlayerIntoSurvival = false;
+
+    @CarpetRule(
+            desc = "Disables passive mob wandering AI",
+            category = {CREATIVE}
+    )
+    public static boolean disableWandering = false;
+
+    @CarpetRule(
+            desc = "Prevents falling entities from trampling farmland",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean farmlandBug = false;
+
+    @CarpetRule(
+            desc = "Players killed by charged creepers drop their skull",
+            category = {FEATURE, SURVIVAL}
+    )
+    public static boolean playerSkullsByChargedCreeper = false;
+
+    @CarpetRule(
+            desc = "Signs with a number 0-15 on the first line emit comparator signal strength",
+            category = {CREATIVE, VASTECH}
+    )
+    public static boolean signComparatorOutput = false;
+
+    @CarpetRule(
+            desc = "Enables /blockinfo command to inspect block state, light, power and tile entities",
+            category = {COMMANDS}
+    )
+    public static boolean commandBlockInfo = true;
+
+    @CarpetRule(
+            desc = "Enables /entityinfo command to inspect entities",
+            category = {COMMANDS}
+    )
+    public static boolean commandEntityInfo = true;
+
+    @CarpetRule(
+            desc = "Enables /loadedchunks command to report loaded chunk counts",
+            category = {COMMANDS}
+    )
+    public static boolean commandLoadedChunks = true;
+
+    @CarpetRule(
+            desc = "Enables /autosave command to check ticks until the next autosave",
+            category = {COMMANDS}
+    )
+    public static boolean commandAutosave = true;
+
+    @CarpetRule(
+            desc = "Enables /ticktimes command to inspect recent server MSPT and TPS",
+            category = {COMMANDS}
+    )
+    public static boolean commandTicktimes = true;
+
+    @CarpetRule(
+            desc = "Enables /fillbiome command to change biomes in an area",
+            category = {COMMANDS, CREATIVE}
+    )
+    public static boolean commandFillBiome = true;
+
+    @CarpetRule(
+            desc = "Enables /grow command to apply growth/bonemeal ticks to a block",
+            category = {COMMANDS, CREATIVE}
+    )
+    public static boolean commandGrow = true;
+
+    @CarpetRule(
+            desc = "Enables /enderchest command to open your ender chest anywhere",
+            category = {COMMANDS, EXPERIMENTAL}
+    )
+    public static boolean commandEnderchest = false;
+
+    @CarpetRule(
+            desc = "Enables /waypoint command to save and teleport to named locations",
+            category = {COMMANDS}
+    )
+    public static boolean commandWaypoint = true;
+
+    @CarpetRule(
+            desc = "Enables /spawn command to inspect mobcaps and spawned entities",
+            category = {COMMANDS}
+    )
+    public static boolean commandSpawn = true;
+
+    @CarpetRule(
+            desc = "Enables /lifetime entity lifetime tracking and statistics",
+            category = {COMMANDS, KISDE},
+            options = {"true", "false", "ops", "0", "1", "2", "3", "4"},
+            validator = "validateCommandPermission"
+    )
+    public static String commandLifeTime = "true";
+
+    @CarpetRule(
+            desc = "Enables WorldEdit commands (//wand, //set, //copy, //paste, //undo, etc.) in singleplayer",
+            category = {COMMANDS, CREATIVE}
+    )
+    public static boolean worldEdit = false;
+
+    @CarpetRule(
+            desc = "Preserves item frame attachments when WorldEdit copies or moves entities.",
+            category = {CREATIVE, BUGFIX, KISDE}
+    )
+    public static boolean worldEditItemFrameFix = false;
+
+    @CarpetRule(
+            desc = "Enables /unload command to inspect or queue chunk unloads",
+            category = {COMMANDS}
+    )
+    public static boolean commandUnload = true;
+
+    @CarpetRule(
+            desc = "Enables /perimeterinfo command to scan for spawnable spots around a position",
+            category = {COMMANDS}
+    )
+    public static boolean commandPerimeterInfo = true;
+
+    @CarpetRule(
+            desc = "Enables /c and /s camera mode shortcuts",
+            category = {COMMANDS}
+    )
+    public static boolean commandCameramode = true;
+
+    @CarpetRule(
+            desc = "Restores player position when returning from /c camera mode with /s",
+            category = {COMMANDS, SURVIVAL}
+    )
+    public static boolean cameraModeRestoreLocation = true;
+
+    @CarpetRule(
+            desc = "Enables /removeentity command to remove matched non-player entities",
+            category = {COMMANDS, CREATIVE}
+    )
+    public static boolean commandRemoveEntity = true;
+
+    @CarpetRule(
+            name = "commandDig-All",
+            desc = "Enables /dig-all to display total recorded blocks mined",
+            category = {COMMANDS, KISDE}
+    )
+    public static boolean commandDigAll = false;
+
+    @CarpetRule(
+            desc = "Ctrl+Q on crafting output drops the entire crafted stack",
+            category = {BUGFIX, SURVIVAL}
+    )
+    public static boolean ctrlQCraftingFix = false;
+
+    @CarpetRule(
+            desc = "Sneaking while breaking blocks sends drops to your inventory; requires /subscribe carefulBreak",
+            category = {FEATURE, SURVIVAL}
+    )
+    public static boolean carefulBreak = false;
+
+    @CarpetRule(
+            desc = "Respawned Ender Dragons drop a new Dragon Egg on death",
+            category = {EXPERIMENTAL, FEATURE}
+    )
+    public static boolean renewableDragonEggs = false;
+
+    @CarpetRule(
+            desc = "Arrows and projectiles break Chorus Flowers on impact",
+            category = {FEATURE, SURVIVAL}
+    )
+    public static boolean chorusFruitShootable = false;
+
+    @CarpetRule(
+            desc = "Customizable village door deregistration time in ticks",
+            category = {CREATIVE},
+            options = {"1200", "600", "2400"},
+            strict = false,
+            validator = "validatePositiveInt"
+    )
+    public static int doorDeregistrationTime = 1200;
+
+    @CarpetRule(
+            desc = "Allows placing blocks inside entities in any gamemode",
+            category = {CREATIVE}
+    )
+    public static boolean ignoreEntityWhenPlacing = false;
+
+    @CarpetRule(
+            desc = "Shulkers can respawn inside End Cities",
+            category = {FEATURE, EXPERIMENTAL}
+    )
+    public static boolean shulkerSpawningInEndCities = false;
+
+    @CarpetRule(
+            desc = "Husks spawn inside Desert Temples",
+            category = {FEATURE, EXPERIMENTAL}
+    )
+    public static boolean huskSpawningInTemples = false;
+
+    @CarpetRule(
+            desc = "Executes 0-delay scheduled block ticks immediately",
+            category = {CREATIVE}
+    )
+    public static boolean instantScheduling = false;
+
+    @CarpetRule(
+            desc = "Enables iron golem population cap in villages",
+            category = {CREATIVE}
+    )
+    public static boolean golemCap = true;
+
+    @CarpetRule(
+            desc = "Allows summoning natural lightning bolts with /summon lightning_bolt",
+            category = {CREATIVE}
+    )
+    public static boolean summonNaturalLightning = false;
+
+    @CarpetRule(
+            desc = "Prevents suffocation when teleporting through Nether portals",
+            category = {BUGFIX}
+    )
+    public static boolean portalSuffocationFix = false;
+
+    @CarpetRule(
+            desc = "Disables village golem swimming AI bug",
+            category = {CREATIVE, BUGFIX}
+    )
+    public static boolean golemSwimFix = false;
+
+    private static final Map<String, ParsedRule> RULES_BY_LOWER = new LinkedHashMap<>();
+    private static volatile boolean locked = false;
+    private static volatile Path activeConfFile = null;
+
+    static {
+        for (Field field : SingleplayerCarpetSettings.class.getDeclaredFields()) {
+            CarpetRule annotation = field.getAnnotation(CarpetRule.class);
+            if (annotation != null) {
+                ParsedRule rule = new ParsedRule(field, annotation);
+                RULES_BY_LOWER.put(rule.name.toLowerCase(Locale.ENGLISH), rule);
+            }
+        }
+    }
+
+    private SingleplayerCarpetSettings() {
+    }
+
+    @SuppressWarnings("unused")
+    private static boolean validateCommandPermission(String value) {
+        if (value == null) {
+            return false;
+        }
+        String lower = value.toLowerCase(Locale.ENGLISH);
+        return "true".equals(lower) || "false".equals(lower) || "ops".equals(lower)
+                || "0".equals(lower) || "1".equals(lower) || "2".equals(lower)
+                || "3".equals(lower) || "4".equals(lower);
+    }
+
+    @SuppressWarnings("unused")
+    private static boolean validateNonNegativeInt(String value) {
+        try {
+            return Integer.parseInt(value) >= 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static boolean validatePositiveInt(String value) {
+        try {
+            return Integer.parseInt(value) >= 1;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public static boolean isLocked() {
+        return locked;
+    }
+
+    public static Path getActiveConfFile() {
+        return activeConfFile;
+    }
+
+    public static ParsedRule getRule(String name) {
+        if (name == null) {
+            return null;
+        }
+        return RULES_BY_LOWER.get(name.toLowerCase(Locale.ENGLISH));
+    }
+
+    public static boolean hasRule(String name) {
+        return getRule(name) != null;
+    }
+
+    public static Collection<ParsedRule> getAllRules() {
+        return Collections.unmodifiableCollection(RULES_BY_LOWER.values());
+    }
+
+    public static List<ParsedRule> findNonDefault() {
+        List<ParsedRule> result = new ArrayList<>();
+        for (ParsedRule rule : RULES_BY_LOWER.values()) {
+            if (!rule.isDefault()) {
+                result.add(rule);
+            }
+        }
+        return result;
+    }
+
+    public static List<ParsedRule> findByCategory(String tag) {
+        if (tag == null || tag.isEmpty()) {
+            return new ArrayList<>(RULES_BY_LOWER.values());
+        }
+        List<ParsedRule> result = new ArrayList<>();
+        for (ParsedRule rule : RULES_BY_LOWER.values()) {
+            if (rule.hasCategory(tag)) {
+                result.add(rule);
+            }
+        }
+        return result;
+    }
+
+    public static List<ParsedRule> findStartupOverrides() throws IOException {
+        if (activeConfFile == null) {
+            return Collections.emptyList();
+        }
+        CarpetConfigFile.ConfData data = CarpetConfigFile.read(activeConfFile);
+        List<ParsedRule> result = new ArrayList<>();
+        for (String key : data.rules.keySet()) {
+            ParsedRule rule = getRule(key);
+            if (rule != null && !result.contains(rule)) {
+                result.add(rule);
+            }
+        }
+        return result;
+    }
+
+    public static boolean set(String name, String value) {
+        ParsedRule rule = getRule(name);
+        return rule != null && rule.set(value);
+    }
+
+    public static boolean setDefault(String name, String value) throws IOException {
+        if (locked) {
+            throw new IOException("carpet.conf is locked");
+        }
+        ParsedRule rule = getRule(name);
+        if (rule == null || !rule.set(value)) {
+            return false;
+        }
+        if (activeConfFile != null) {
+            CarpetConfigFile.writeRule(activeConfFile, rule.name, rule.getAsString());
+        }
+        return true;
+    }
+
+    public static boolean removeDefault(String name) throws IOException {
+        if (locked) {
+            throw new IOException("carpet.conf is locked");
+        }
+        ParsedRule rule = getRule(name);
+        if (rule == null) {
+            return false;
+        }
+        rule.resetToDefault();
+        if (activeConfFile != null) {
+            CarpetConfigFile.writeRule(activeConfFile, rule.name, null);
+        }
+        return true;
+    }
+
+    public static void resetToVanilla() {
+        for (ParsedRule rule : RULES_BY_LOWER.values()) {
+            rule.resetToDefault();
+        }
+    }
+
+    public static void loadFromConf(Path confFile) throws IOException {
+        resetToVanilla();
+        activeConfFile = confFile;
+        locked = false;
+        if (confFile == null) {
+            return;
+        }
+        CarpetConfigFile.ConfData data = CarpetConfigFile.read(confFile);
+        locked = data.locked;
+        for (Map.Entry<String, String> entry : data.rules.entrySet()) {
+            ParsedRule rule = getRule(entry.getKey());
+            if (rule != null) {
+                rule.set(entry.getValue());
+            }
+        }
+    }
+
+    public static void resetAndClear() {
+        resetToVanilla();
+        locked = false;
+        activeConfFile = null;
+    }
+
+    public static boolean isActiveForWorld(World world) {
+        if (world == null) {
+            return false;
+        }
+        if (!world.isRemote) {
+            return SingleplayerCarpetServer.isActiveFor(world.getMinecraftServer());
+        }
+        return SingleplayerCarpetServer.isActiveForClient();
+    }
+
+    public static boolean isActiveForServerWorld(World world) {
+        return world != null && !world.isRemote && SingleplayerCarpetServer.isActiveFor(world.getMinecraftServer());
+    }
+
+    public static boolean isActiveForClient() {
+        return SingleplayerCarpetServer.isActiveForClient();
+    }
+
+    public static boolean commandPermitted(String ruleName, ICommandSender sender) {
+        ParsedRule rule = getRule(ruleName);
+        if (rule == null) {
+            return false;
+        }
+        String value = rule.getAsString().toLowerCase(Locale.ENGLISH);
+        if ("false".equals(value)) {
+            return false;
+        }
+        if ("true".equals(value)) {
+            return true;
+        }
+        if ("ops".equals(value)) {
+            return sender.canUseCommand(2, rule.name);
+        }
+        try {
+            int level = Integer.parseInt(value);
+            return sender.canUseCommand(level, rule.name);
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+
+    public static boolean ignoresPortal(Entity entity) {
+        if (!(entity instanceof EntityPlayer)) {
+            return false;
+        }
+        EntityPlayer player = (EntityPlayer) entity;
+        return isActiveForWorld(player.world)
+                && creativeNoClipNoPortals
+                && player.isCreative()
+                && player.capabilities.isFlying;
+    }
+
+    public static boolean hasCreativeNoClipNoEntityCollision(Entity entity) {
+        if (!(entity instanceof EntityPlayer)) {
+            return false;
+        }
+        EntityPlayer player = (EntityPlayer) entity;
+        return isActiveForWorld(player.world)
+                && creativeNoClipNoEntityCollision
+                && player.isCreative()
+                && player.capabilities.isFlying;
+    }
+}

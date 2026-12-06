@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class NbtArrayBoundsMixin {
     @Redirect(method = "read", at = @At(value = "INVOKE", target = "Ljava/io/DataInput;readInt()I", ordinal = 0, remap = false))
     private int kisde$boundedArrayLength(DataInput input) throws IOException {
-        int bytes = (Object) this instanceof NBTTagLongArray ? 8 : (Object) this instanceof NBTTagIntArray ? 4 : 1;
-        return SharedSchematicValidation.arrayLength(input.readInt(), bytes);
+        return SharedSchematicValidation.arrayLength(input.readInt());
     }
 }

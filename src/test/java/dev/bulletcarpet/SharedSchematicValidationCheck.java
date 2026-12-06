@@ -33,7 +33,29 @@ public final class SharedSchematicValidationCheck {
             SharedSchematicValidation.validate(file, placement);
         } finally { Files.deleteIfExists(file); }
     }
+    private static void largeNbtArray() throws Exception {
+        int length = 86_500_000 / Long.BYTES;
+        Path file = Files.createTempFile("kisde-large-nbt-", ".litematic");
+        try {
+            try (DataOutputStream output = new DataOutputStream(new java.util.zip.GZIPOutputStream(Files.newOutputStream(file)))) {
+                output.writeByte(10); output.writeUTF("");
+                output.writeByte(12); output.writeUTF("BlockStates"); output.writeInt(length);
+                byte[] zeros = new byte[8192];
+                for (long remaining = (long) length * Long.BYTES; remaining > 0;) {
+                    int count = (int) Math.min(remaining, zeros.length);
+                    output.write(zeros, 0, count); remaining -= count;
+                }
+                output.writeByte(0);
+            }
+            NBTTagCompound tag = SharedSchematicValidation.readNbt(file, Long.MAX_VALUE);
+            java.lang.reflect.Field data = java.util.Arrays.stream(NBTTagLongArray.class.getDeclaredFields())
+                    .filter(field -> field.getType() == long[].class).findFirst().get();
+            data.setAccessible(true);
+            check(((long[]) data.get(tag.getTag("BlockStates"))).length == length, "Large NBT array did not load intact");
+        } finally { Files.deleteIfExists(file); }
+    }
     public static void main(String[] args) throws Exception {
+        CaptureHeartbeatCheck.run();
         Bootstrap.register();
         for (int x : new int[] {-1, 1}) for (int y : new int[] {-1, 1}) for (int z : new int[] {-1, 1}) validate(fixture(x, y, z), PLACEMENT);
         NBTTagCompound bad = fixture(1, 1, 1); bad.getCompoundTag("Regions").getCompoundTag("fixture").setTag("BlockStates", new NBTTagLongArray(new long[0]));
@@ -55,13 +77,14 @@ public final class SharedSchematicValidationCheck {
         rejected(() -> SharedSchematicValidation.placement("{\"origin\":[0,64,0],\"rotation\":\"INVALID\"}"));
         rejected(() -> SharedSchematicValidation.placement("{\"origin\":[18446744073709551616,64,0]}"));
         check(!SharedSchematicValidation.placement("{\"origin\":[0,64,0],\"schematic\":\"../../untrusted\"}").contains("untrusted"), "Remote file path retained");
+        rejected(() -> SharedSchematicValidation.arrayLength(-1));
+        check(SharedSchematicValidation.arrayLength(Integer.MAX_VALUE) == Integer.MAX_VALUE, "Valid array length capped");
+        check(SharedSchematicValidation.arrayLength(0) == 0, "Empty array rejected");
         for (int width : new int[] {1, 4, 8}) {
-            final int bytes = width;
-            rejected(() -> SharedSchematicValidation.arrayLength(-1, bytes));
-            rejected(() -> SharedSchematicValidation.arrayLength(Integer.MAX_VALUE, bytes));
-            check(SharedSchematicValidation.arrayLength(0, width) == 0, "Empty array rejected");
-            check(SharedSchematicValidation.arrayLength(64 * 1024 * 1024 / width, width) > 0, "Array boundary rejected");
+            int length = 86_500_000 / width;
+            check(SharedSchematicValidation.arrayLength(length) == length, "86.5 MB NBT array rejected");
         }
+        largeNbtArray();
         System.out.println("Shared signed regions, palette/packing/tile validation, aggregate bounds, placement sanitization and NBT array guards passed");
     }
 }

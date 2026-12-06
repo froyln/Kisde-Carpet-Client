@@ -58,6 +58,15 @@ public class LiteModBulletCarpet implements LiteMod, GameLoopListener, PluginCha
     public void init(File configPath) {
     }
 
+    public static fi.dy.masa.litematica.selection.AreaSelection refreshCaptureOrigin(fi.dy.masa.litematica.selection.AreaSelection selection) {
+        ((dev.bulletcarpet.mixin.AreaSelectionOriginAccessor) (Object) selection).bulletcarpet$refreshCalculatedOrigin();
+        return selection;
+    }
+
+    public static boolean canCaptureOnServer() {
+        return serverHasChannel("bulletcarpet:paste") && Minecraft.getMinecraft().player.canUseCommand(2, "");
+    }
+
     public static boolean isAssistedPasteEnabled() {
         return serverHasChannel("bulletcarpet:paste");
     }

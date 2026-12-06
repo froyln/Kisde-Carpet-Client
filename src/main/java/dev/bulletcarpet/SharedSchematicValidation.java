@@ -16,8 +16,8 @@ public final class SharedSchematicValidation {
     private static final int MAX_FILE = 16 * 1024 * 1024, MAX_REGIONS = 32, MAX_BLOCKS = 16 * 1024 * 1024;
     private SharedSchematicValidation() {}
 
-    public static int arrayLength(int length, int elementBytes) throws IOException {
-        if (length < 0 || (long) length * elementBytes > 64L * 1024 * 1024) throw new IOException("Invalid NBT array length");
+    public static int arrayLength(int length) throws IOException {
+        if (length < 0) throw new IOException("Invalid NBT array length");
         return length;
     }
 

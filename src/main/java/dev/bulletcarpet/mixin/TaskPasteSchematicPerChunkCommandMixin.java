@@ -35,6 +35,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 @Mixin(value = TaskPasteSchematicPerChunkCommand.class, remap = false)
 public abstract class TaskPasteSchematicPerChunkCommandMixin implements AssistedPasteTask {
+    @Unique private static final int MAX_REQUEST_BYTES = 1048576; // must match the server paste reassembly cap
     @Unique private static final AtomicLong BULLET_CARPET_OPERATION_IDS = new AtomicLong(System.currentTimeMillis() * 1000L);
     @Unique private long bulletcarpet$operation;
     @Unique private int bulletcarpet$sequence;
@@ -187,7 +188,7 @@ public abstract class TaskPasteSchematicPerChunkCommandMixin implements Assisted
         PacketBuffer data = new PacketBuffer(Unpooled.buffer());
         try {
             data.writeCompoundTag(request);
-            if (data.writerIndex() > 32767) throw new IllegalArgumentException("block data exceeds the plugin packet limit");
+            if (data.writerIndex() > MAX_REQUEST_BYTES) throw new IllegalArgumentException("block data exceeds the plugin packet limit");
             sendSplit(player, data);
             this.bulletcarpet$sequence++;
         } finally {

@@ -42,11 +42,41 @@ stageForDeobfuscation('litematica', '0.31.4')
 
 repositories {
     maven { url uri("$buildDir/local-maven") }
+    mavenCentral()
+}
+
+def gradleCacheDir = new File("${System.getProperty('user.home')}/.gradle/caches/modules-2/files-2.1")
+def cachedJar = { String group, String artifact, String ver ->
+    File verDir = new File(gradleCacheDir, "${group}/${artifact}/${ver}")
+    File found = null
+    if (verDir.isDirectory()) {
+        verDir.eachFileRecurse { f ->
+            if (f.isFile() && f.name == "${artifact}-${ver}.jar") found = f
+        }
+    }
+    if (found == null) {
+        throw new GradleException("Expected cached WorldEdit dependency ${group}:${artifact}:${ver} under ${verDir}")
+    }
+    return found
+}
+
+configurations {
+    worldeditBundle
+    compile.extendsFrom worldeditBundle
 }
 
 dependencies {
     deobfCompile 'dev.masa:malilib:0.54.0'
     deobfCompile 'dev.masa:litematica:0.31.4'
+    worldeditBundle files(
+        cachedJar('com.sk89q.worldedit', 'worldedit-core', '6.1'),
+        cachedJar('de.schlichtherle', 'truezip', '6.8.3'),
+        cachedJar('rhino', 'js', '1.7R2'),
+        cachedJar('org.yaml', 'snakeyaml', '1.9'),
+        cachedJar('com.thoughtworks.paranamer', 'paranamer', '2.6'),
+        cachedJar('com.sk89q.lib', 'jlibnoise', '1.0.0'),
+        cachedJar('com.sk89q', 'jchronic', '0.2.4a')
+    )
 }
 
 sourceSets.main.refMap = 'mixins.bulletcarpet.refmap.json'
@@ -68,6 +98,11 @@ litemod {
 jar {
     archiveName = 'Kisde-Carpet.litemod'
     from litemod.outputs
+    from {
+        configurations.worldeditBundle.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/LICENSE*', 'META-INF/NOTICE*'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 task scoreboardOrderCheck(type: JavaExec) {
@@ -96,8 +131,20 @@ task inventoryPreviewCheck(type: JavaExec) {
     main = 'dev.bulletcarpet.InventoryCameraCheck'
 }
 
+task captureEntitiesCheck(type: JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'dev.bulletcarpet.CaptureEntitiesCheck'
+}
+
 task ridingEntitySummonCheck(type: JavaExec) {
     dependsOn testClasses
     classpath = sourceSets.test.runtimeClasspath
     main = 'dev.bulletcarpet.RidingEntitySummonCheck'
+}
+
+task singleplayerCarpetCheck(type: JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    main = 'dev.bulletcarpet.SingleplayerCarpetEngineCheck'
 }

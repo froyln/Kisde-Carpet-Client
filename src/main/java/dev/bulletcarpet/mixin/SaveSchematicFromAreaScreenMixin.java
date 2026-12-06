@@ -35,13 +35,14 @@ public abstract class SaveSchematicFromAreaScreenMixin {
     @Shadow @Final protected BooleanEditWidget fromNormalWorldWidget;
     @Shadow @Final protected BooleanEditWidget fromSchematicWorldWidget;
     @Shadow protected abstract void reAddActiveWidgets();
+    @Shadow protected abstract void saveSchematicOnClient(SchematicSaveSettings settings, Path path, boolean overwrite);
     @Shadow protected abstract void saveSchematicOnServer(SchematicSaveSettings settings, Path path, boolean overwrite);
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false)
     private void bulletcarpet$configureServerCapture(AreaSelection selection, CallbackInfo ci) {
         if (!LiteModBulletCarpet.serverHasChannel("bulletcarpet:paste")) return;
         this.saveSide.setValueChangeCallback((current, previous) -> this.reAddActiveWidgets());
-        this.saveSideButton.translateAndAddHoverString("Kisde-Carpet: Auto captures server blocks and block entities, with sign text; inventory contents depend on the server rule. Entities and scheduled ticks are unsupported.");
+        this.saveSideButton.translateAndAddHoverString("Kisde-Carpet: Auto captures server blocks, block entities and selected entities, with sign text; inventory contents depend on the server rule. Entities include passengers; scheduled ticks are unsupported. Non-operators use normal client capture. No game mode is required for capture.");
         this.bulletcarpet$updateCaptureOptions();
     }
 
@@ -52,13 +53,12 @@ public abstract class SaveSchematicFromAreaScreenMixin {
 
     @Unique
     private void bulletcarpet$updateCaptureOptions() {
-        boolean server = this.saveSide.getValue() != SaveSide.CLIENT;
+        boolean server = this.saveSide.getValue() != SaveSide.CLIENT && LiteModBulletCarpet.canCaptureOnServer();
         boolean inventoryRules = LiteModBulletCarpet.serverHasChannel(LiteModBulletCarpet.SCHEMATIC_RULES);
         if (server) {
             this.settings.saveBlocks.setBooleanValue(true);
             if (!inventoryRules) this.settings.saveBlockEntities.setBooleanValue(true);
             else if (!LiteModBulletCarpet.canSaveInventories()) this.settings.saveBlockEntities.setBooleanValue(false);
-            this.settings.saveEntities.setBooleanValue(false);
             this.settings.saveBlockTicks.setBooleanValue(false);
             this.settings.exposedBlocksOnly.setBooleanValue(false);
             this.settings.saveFromNormalWorld.setBooleanValue(true);
@@ -69,22 +69,26 @@ public abstract class SaveSchematicFromAreaScreenMixin {
         this.saveBlockEntitiesWidget.getButton().setEnabled(!server || (inventoryRules && LiteModBulletCarpet.canSaveInventories()));
         this.customSettingsButton.setEnabled(!server);
         for (BooleanEditWidget widget : new BooleanEditWidget[] {this.saveBlocksWidget,
-                this.saveBlockTicksWidget, this.saveEntitiesWidget, this.exposedBlocksOnlyWidget,
+                this.saveBlockTicksWidget, this.exposedBlocksOnlyWidget,
                 this.fromNormalWorldWidget, this.fromSchematicWorldWidget}) {
             widget.getButton().setEnabled(!server);
         }
     }
 
-    @Inject(method = "saveSchematicOnServer", at = @At("HEAD"), remap = false)
+    @Inject(method = "saveSchematicOnServer", at = @At("HEAD"), cancellable = true, remap = false)
     private void bulletcarpet$applyInventoryRule(SchematicSaveSettings settings, Path path, boolean overwrite, CallbackInfo ci) {
-        if (LiteModBulletCarpet.serverHasChannel("bulletcarpet:paste") && !LiteModBulletCarpet.canSaveInventories()) {
-            settings.saveBlockEntities.setBooleanValue(false);
+        if (!LiteModBulletCarpet.serverHasChannel("bulletcarpet:paste")) return;
+        if (!LiteModBulletCarpet.canCaptureOnServer()) {
+            this.saveSchematicOnClient(settings, path, overwrite);
+            ci.cancel();
+            return;
         }
+        if (!LiteModBulletCarpet.canSaveInventories()) settings.saveBlockEntities.setBooleanValue(false);
     }
 
     @Inject(method = "saveSchematicOnClient", at = @At("HEAD"), cancellable = true, remap = false)
     private void bulletcarpet$useServerForAutoSave(SchematicSaveSettings settings, Path path, boolean overwrite, CallbackInfo ci) {
-        if (this.saveSide.getValue() == SaveSide.AUTO && LiteModBulletCarpet.serverHasChannel("bulletcarpet:paste")) {
+        if (this.saveSide.getValue() == SaveSide.AUTO && LiteModBulletCarpet.canCaptureOnServer()) {
             this.saveSchematicOnServer(settings, path, overwrite);
             ci.cancel();
         }

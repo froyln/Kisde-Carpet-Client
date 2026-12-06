@@ -1,6 +1,7 @@
 package dev.bulletcarpet.mixin;
 
 import dev.bulletcarpet.AnvilAccess;
+import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.client.gui.GuiRepair;
 import net.minecraft.entity.player.PlayerCapabilities;
 import net.minecraft.inventory.ContainerRepair;
@@ -16,6 +17,8 @@ public abstract class GuiRepairMixin {
 
     @Redirect(method = "drawGuiContainerForegroundLayer", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/PlayerCapabilities;isCreativeMode:Z"))
     private boolean kisde$costLabel(PlayerCapabilities capabilities) {
-        return capabilities.isCreativeMode || ((AnvilAccess)this.anvil).kisde$hasUncappedCost();
+        return capabilities.isCreativeMode
+                || ((AnvilAccess)this.anvil).kisde$hasUncappedCost()
+                || (SingleplayerCarpetSettings.isActiveForClient() && SingleplayerCarpetSettings.disableAnvilXpLimit);
     }
 }
