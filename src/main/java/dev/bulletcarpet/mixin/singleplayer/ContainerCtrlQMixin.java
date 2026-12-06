@@ -34,7 +34,7 @@ public abstract class ContainerCtrlQMixin {
         if (player != null
                 && SingleplayerCarpetSettings.isActiveForWorld(player.world)
                 && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
-            SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.TRUE);
+            SingleplayerMixinState.beginPlayerInventoryStacking();
         }
         if (clickTypeIn != ClickType.THROW
                 || dragType != 1
@@ -69,6 +69,10 @@ public abstract class ContainerCtrlQMixin {
     )
     private void kisde$endContainerStacking(int slotId, int dragType, ClickType clickTypeIn, EntityPlayer player,
                                             CallbackInfoReturnable<ItemStack> cir) {
-        SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.FALSE);
+        if (player != null
+                && SingleplayerCarpetSettings.isActiveForWorld(player.world)
+                && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
+            SingleplayerMixinState.endPlayerInventoryStacking();
+        }
     }
 }

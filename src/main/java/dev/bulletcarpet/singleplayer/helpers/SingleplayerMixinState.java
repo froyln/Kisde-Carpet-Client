@@ -30,12 +30,32 @@ public final class SingleplayerMixinState {
 
     public static final Set<BlockPos> PISTON_DUPE_FIX_LOCATIONS = new HashSet<>();
 
-    public static final ThreadLocal<Boolean> PLAYER_INVENTORY_STACKING = new ThreadLocal<Boolean>() {
+    public static final ThreadLocal<Integer> PLAYER_INVENTORY_STACKING_DEPTH = new ThreadLocal<Integer>() {
         @Override
-        protected Boolean initialValue() {
-            return Boolean.FALSE;
+        protected Integer initialValue() {
+            return 0;
         }
     };
+
+    public static void beginPlayerInventoryStacking() {
+        PLAYER_INVENTORY_STACKING_DEPTH.set(PLAYER_INVENTORY_STACKING_DEPTH.get() + 1);
+    }
+
+    public static void endPlayerInventoryStacking() {
+        int depth = PLAYER_INVENTORY_STACKING_DEPTH.get() - 1;
+        PLAYER_INVENTORY_STACKING_DEPTH.set(Math.max(0, depth));
+    }
+
+    public static boolean isPlayerInventoryStacking() {
+        if (PLAYER_INVENTORY_STACKING_DEPTH.get() > 0) {
+            return true;
+        }
+        if (dev.bulletcarpet.singleplayer.SingleplayerCarpetServer.isActiveForClient()) {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+            return mc != null && mc.isCallingFromMinecraftThread();
+        }
+        return false;
+    }
 
     public static int limitITTCounter = 0;
 

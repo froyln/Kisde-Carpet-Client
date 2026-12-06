@@ -5,6 +5,7 @@ import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.play.client.CPacketClickWindow;
+import net.minecraft.network.play.client.CPacketCreativeInventoryAction;
 import net.minecraft.network.play.client.CPacketPlayerDigging;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -68,18 +69,46 @@ public abstract class NetHandlerAntiCheatMixin {
         }
     }
 
-    @Inject(method = "processClickWindow(Lnet/minecraft/network/play/client/CPacketClickWindow;)V", at = @At("HEAD"))
+    @Inject(
+            method = "processClickWindow(Lnet/minecraft/network/play/client/CPacketClickWindow;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/network/PacketThreadUtil;checkThreadAndEnqueue(Lnet/minecraft/network/Packet;Lnet/minecraft/network/INetHandler;Lnet/minecraft/util/IThreadListener;)V", shift = At.Shift.AFTER)
+    )
     private void kisde$beginWindowStacking(CPacketClickWindow packetIn, CallbackInfo ci) {
         if (this.player != null
                 && SingleplayerCarpetSettings.isActiveForServerWorld(this.player.world)
                 && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
-            SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.TRUE);
+            SingleplayerMixinState.beginPlayerInventoryStacking();
         }
     }
 
     @Inject(method = "processClickWindow(Lnet/minecraft/network/play/client/CPacketClickWindow;)V", at = @At("RETURN"))
     private void kisde$endWindowStacking(CPacketClickWindow packetIn, CallbackInfo ci) {
-        SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.FALSE);
+        if (this.player != null
+                && SingleplayerCarpetSettings.isActiveForServerWorld(this.player.world)
+                && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
+            SingleplayerMixinState.endPlayerInventoryStacking();
+        }
+    }
+
+    @Inject(
+            method = "processCreativeInventoryAction(Lnet/minecraft/network/play/client/CPacketCreativeInventoryAction;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/network/PacketThreadUtil;checkThreadAndEnqueue(Lnet/minecraft/network/Packet;Lnet/minecraft/network/INetHandler;Lnet/minecraft/util/IThreadListener;)V", shift = At.Shift.AFTER)
+    )
+    private void kisde$beginCreativeWindowStacking(CPacketCreativeInventoryAction packetIn, CallbackInfo ci) {
+        if (this.player != null
+                && SingleplayerCarpetSettings.isActiveForServerWorld(this.player.world)
+                && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
+            SingleplayerMixinState.beginPlayerInventoryStacking();
+        }
+    }
+
+    @Inject(method = "processCreativeInventoryAction(Lnet/minecraft/network/play/client/CPacketCreativeInventoryAction;)V", at = @At("RETURN"))
+    private void kisde$endCreativeWindowStacking(CPacketCreativeInventoryAction packetIn, CallbackInfo ci) {
+        if (this.player != null
+                && SingleplayerCarpetSettings.isActiveForServerWorld(this.player.world)
+                && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
+            SingleplayerMixinState.endPlayerInventoryStacking();
+        }
     }
 
     @Inject(

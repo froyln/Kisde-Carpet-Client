@@ -34,12 +34,16 @@ public abstract class EntityItemMixin {
         if (entityIn != null
                 && SingleplayerCarpetSettings.isActiveForServerWorld(entityIn.world)
                 && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
-            SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.TRUE);
+            SingleplayerMixinState.beginPlayerInventoryStacking();
         }
     }
 
     @Inject(method = "onCollideWithPlayer(Lnet/minecraft/entity/player/EntityPlayer;)V", at = @At("RETURN"))
     private void kisde$endPickupStacking(EntityPlayer entityIn, CallbackInfo ci) {
-        SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.FALSE);
+        if (entityIn != null
+                && SingleplayerCarpetSettings.isActiveForServerWorld(entityIn.world)
+                && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
+            SingleplayerMixinState.endPlayerInventoryStacking();
+        }
     }
 }

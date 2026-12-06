@@ -82,7 +82,7 @@ public class WorldEditBridge
 
     public static void onCustomPayload(CPacketCustomPayload packet, EntityPlayerMP player)
     {
-        if (worldEditEnabled())
+        if (worldEditPresent)
             WECUIPacketHandler.onCustomPayload(packet, player);
     }
 

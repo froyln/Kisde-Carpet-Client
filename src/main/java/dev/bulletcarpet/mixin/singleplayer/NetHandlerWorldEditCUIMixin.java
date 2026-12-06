@@ -16,13 +16,18 @@ public abstract class NetHandlerWorldEditCUIMixin {
     @Shadow
     public EntityPlayerMP player;
 
-    @Inject(method = "processCustomPayload(Lnet/minecraft/network/play/client/CPacketCustomPayload;)V", at = @At("HEAD"))
+    @Inject(
+            method = "processCustomPayload(Lnet/minecraft/network/play/client/CPacketCustomPayload;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/network/PacketThreadUtil;checkThreadAndEnqueue(Lnet/minecraft/network/Packet;Lnet/minecraft/network/INetHandler;Lnet/minecraft/util/IThreadListener;)V", shift = At.Shift.AFTER)
+    )
     private void kisde$worldEditCuiPayload(CPacketCustomPayload packetIn, CallbackInfo ci) {
-        if (this.player != null
-                && packetIn != null
-                && "WECUI".equals(packetIn.getChannelName())
+        if (this.player == null || packetIn == null) {
+            return;
+        }
+        String channel = packetIn.getChannelName();
+        if (("WECUI".equals(channel) || "REGISTER".equals(channel))
                 && SingleplayerCarpetSettings.isActiveForServerWorld(this.player.world)
-                && WorldEditBridge.worldEditEnabled()) {
+                && WorldEditBridge.worldEditPresent) {
             WorldEditBridge.onCustomPayload(packetIn, this.player);
         }
     }

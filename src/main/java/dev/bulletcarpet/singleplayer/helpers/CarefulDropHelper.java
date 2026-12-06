@@ -111,8 +111,7 @@ public final class CarefulDropHelper {
 
     private static void insertIntoInventory(EntityPlayerMP player, ItemStack stack) {
         InventoryPlayer inventory = player.inventory;
-        Boolean prevStacking = SingleplayerMixinState.PLAYER_INVENTORY_STACKING.get();
-        SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.TRUE);
+        SingleplayerMixinState.beginPlayerInventoryStacking();
         try {
             while (!stack.isEmpty()) {
                 int slot = stack.isItemDamaged() ? -1 : inventory.storeItemStack(stack);
@@ -132,7 +131,7 @@ public final class CarefulDropHelper {
             inventory.markDirty();
             player.inventoryContainer.detectAndSendChanges();
         } finally {
-            SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(prevStacking);
+            SingleplayerMixinState.endPlayerInventoryStacking();
         }
     }
 

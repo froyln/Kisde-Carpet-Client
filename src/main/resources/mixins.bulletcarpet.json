@@ -136,6 +136,7 @@
     "singleplayer.StructureStartMixin",
     "singleplayer.MapGenNetherBridgeMixin",
     "singleplayer.MapGenEndCityMixin",
-    "singleplayer.BlockDropperMixin"
+    "singleplayer.BlockDropperMixin",
+    "singleplayer.InventoryPlayerMixin"
   ]
 }

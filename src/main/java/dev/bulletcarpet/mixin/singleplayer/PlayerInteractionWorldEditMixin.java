@@ -5,6 +5,7 @@ import dev.bulletcarpet.singleplayer.worldedit.WorldEditBridge;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.server.SPacketBlockChange;
 import net.minecraft.server.management.PlayerInteractionManager;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
@@ -32,6 +33,7 @@ public abstract class PlayerInteractionWorldEditMixin {
                 && SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 && WorldEditBridge.worldEditEnabled()
                 && !WorldEditBridge.onLeftClickBlock(this.world, pos, this.player)) {
+            this.player.connection.sendPacket(new SPacketBlockChange(this.world, pos));
             ci.cancel();
         }
     }

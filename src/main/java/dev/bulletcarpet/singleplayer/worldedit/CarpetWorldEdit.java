@@ -119,6 +119,7 @@ class CarpetWorldEdit {
     public void onCommand(ICommand command, ICommandSender sender, String[] args) {
         if (sender instanceof EntityPlayerMP) {
             if (((EntityPlayerMP) sender).world.isRemote) return;
+            getSession((EntityPlayerMP) sender);
             String[] split = new String[args.length + 1];
             System.arraycopy(args, 0, split, 1, args.length);
             split[0] = command.getName();
@@ -151,6 +152,7 @@ class CarpetWorldEdit {
         if (!platform.isHookingEvents())
             return true;
 
+        getSession(player);
         WorldEdit we = WorldEdit.getInstance();
         CarpetPlayer carpetPlayer = wrap(player);
         CarpetWorld carpetWorld = getWorld(world);
@@ -171,6 +173,7 @@ class CarpetWorldEdit {
         if (!platform.isHookingEvents())
             return true;
 
+        getSession(player);
         WorldEdit we = WorldEdit.getInstance();
         CarpetPlayer carpetPlayer = wrap(player);
         CarpetWorld carpetWorld = getWorld(world);
@@ -329,7 +332,20 @@ class CarpetWorldEdit {
      */
     public LocalSession getSession(EntityPlayerMP player) {
         checkNotNull(player);
-        return WorldEdit.getInstance().getSessionManager().get(wrap(player));
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wrap(player));
+        if (!session.hasCUISupport() && isLocalClientCuiRegistered()) {
+            session.handleCUIInitializationMessage("v|4");
+        }
+        return session;
+    }
+
+    private static boolean isLocalClientCuiRegistered() {
+        try {
+            return com.mumfrey.liteloader.core.LiteLoader.getClientPluginChannels()
+                    .getLocalChannels().contains(CUI_PLUGIN_CHANNEL);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /**

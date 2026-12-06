@@ -22,7 +22,7 @@ public abstract class ItemStackMixin {
     @Inject(method = "getMaxStackSize()I", at = @At("HEAD"), cancellable = true)
     private void kisde$stackableShulkersPlayerInventory(CallbackInfoReturnable<Integer> cir) {
         if (SingleplayerCarpetSettings.stackableShulkersPlayerInventory
-                && Boolean.TRUE.equals(SingleplayerMixinState.PLAYER_INVENTORY_STACKING.get())
+                && SingleplayerMixinState.isPlayerInventoryStacking()
                 && !this.hasTagCompound()
                 && this.getItem() instanceof ItemShulkerBox) {
             cir.setReturnValue(64);
