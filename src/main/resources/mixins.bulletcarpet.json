@@ -124,6 +124,12 @@
     "singleplayer.BlockCarpetMixin",
     "singleplayer.BlockContainerMixin",
     "singleplayer.TemplateMixin",
-    "singleplayer.WorldEntitySpawnerMixin"
+    "singleplayer.WorldEntitySpawnerMixin",
+    "singleplayer.ItemStackMixin",
+    "singleplayer.EntityItemMixin",
+    "singleplayer.EntityTrackerEntryMixin",
+    "singleplayer.VillageCollectionMixin",
+    "singleplayer.EntityThrowableMixin",
+    "singleplayer.BlockBeaconMixin"
   ]
 }

@@ -95,6 +95,21 @@ public abstract class WorldUpdatesMixin {
     }
 
     @Redirect(
+            method = "updateEntities()V",
+            at = @At(value = "INVOKE", target = "Ljava/util/List;removeAll(Ljava/util/Collection;)Z", remap = false)
+    )
+    private boolean kisde$optimizedTileEntityRemoval(java.util.List<?> list, java.util.Collection<?> toRemove) {
+        if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
+                && SingleplayerCarpetSettings.optimizedTileEntityRemoval
+                && toRemove.size() > 1) {
+            java.util.Set<Object> removeSet = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>());
+            removeSet.addAll(toRemove);
+            return list.removeAll(removeSet);
+        }
+        return list.removeAll(toRemove);
+    }
+
+    @Redirect(
             method = "checkNoEntityCollision(Lnet/minecraft/util/math/AxisAlignedBB;Lnet/minecraft/entity/Entity;)Z",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;isRidingSameEntity(Lnet/minecraft/entity/Entity;)Z")
     )

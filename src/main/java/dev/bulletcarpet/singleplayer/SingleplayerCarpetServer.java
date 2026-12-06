@@ -54,6 +54,7 @@ import dev.bulletcarpet.singleplayer.commands.CommandWaypoint;
 import dev.bulletcarpet.singleplayer.commands.CommandZetBlock;
 import dev.bulletcarpet.singleplayer.fakeplayer.EntityPlayerMPFake;
 import dev.bulletcarpet.singleplayer.fakeplayer.PlayerControlHelper;
+import dev.bulletcarpet.singleplayer.helpers.BetterDispenserHelper;
 import dev.bulletcarpet.singleplayer.helpers.CarefulDropHelper;
 import dev.bulletcarpet.singleplayer.helpers.HopperCounter;
 import dev.bulletcarpet.singleplayer.helpers.LifeTimeTrackerHelper;
@@ -158,6 +159,7 @@ public final class SingleplayerCarpetServer {
             handler.registerCommand(new CommandZetBlock());
         }
         WorldEditBridge.onServerLoaded(server);
+        BetterDispenserHelper.register();
         pendingReloadFakePlayers = SingleplayerCarpetSettings.reloadFakePlayers;
     }
 

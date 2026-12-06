@@ -1,9 +1,11 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
+import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.play.client.CPacketClickWindow;
+import net.minecraft.network.play.client.CPacketPlayerDigging;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -50,6 +52,34 @@ public abstract class NetHandlerAntiCheatMixin {
             return -1.0D;
         }
         return playerIn.motionY;
+    }
+
+    @Inject(
+            method = "processPlayerDigging(Lnet/minecraft/network/play/client/CPacketPlayerDigging;)V",
+            at = @At("HEAD"),
+            cancellable = true
+    )
+    private void kisde$duplicationFixLogout(CPacketPlayerDigging packetIn, CallbackInfo ci) {
+        if (this.player != null
+                && SingleplayerCarpetSettings.isActiveForServerWorld(this.player.world)
+                && SingleplayerCarpetSettings.duplicationFixLogout
+                && this.player.hasDisconnected()) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "processClickWindow(Lnet/minecraft/network/play/client/CPacketClickWindow;)V", at = @At("HEAD"))
+    private void kisde$beginWindowStacking(CPacketClickWindow packetIn, CallbackInfo ci) {
+        if (this.player != null
+                && SingleplayerCarpetSettings.isActiveForServerWorld(this.player.world)
+                && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
+            SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.TRUE);
+        }
+    }
+
+    @Inject(method = "processClickWindow(Lnet/minecraft/network/play/client/CPacketClickWindow;)V", at = @At("RETURN"))
+    private void kisde$endWindowStacking(CPacketClickWindow packetIn, CallbackInfo ci) {
+        SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.FALSE);
     }
 
     @Inject(

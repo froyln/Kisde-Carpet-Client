@@ -1148,6 +1148,102 @@ public final class SingleplayerCarpetSettings {
     )
     public static boolean playerChunkLoadingFix = false;
 
+    @CarpetRule(
+            desc = "Cactus in dispensers rotates blocks",
+            category = {EXPERIMENTAL, FEATURE}
+    )
+    public static boolean rotatorBlock = false;
+
+    @CarpetRule(
+            desc = "Water bottles in dispensers fill with water when dispensed with water in front",
+            category = {EXPERIMENTAL, FEATURE}
+    )
+    public static boolean dispenserWaterBottle = false;
+
+    @CarpetRule(
+            desc = "Minecarts can be filled with hoppers, chests, TNT and furnaces by dispensers",
+            category = {EXPERIMENTAL, FEATURE}
+    )
+    public static boolean dispenserMinecartFiller = false;
+
+    @CarpetRule(
+            desc = "Allows empty shulker boxes to stack in the player inventory",
+            category = {FEATURE, SURVIVAL}
+    )
+    public static boolean stackableShulkersPlayerInventory = false;
+
+    @CarpetRule(
+            desc = "Fixes duplication of items when players drop items on the ground and log out at the same time",
+            category = {BUGFIX}
+    )
+    public static boolean duplicationFixLogout = false;
+
+    @CarpetRule(
+            desc = "Fixes duplication of entities when players log out riding entities in unloaded chunks",
+            category = {BUGFIX}
+    )
+    public static boolean duplicationFixRidingEntitys = false;
+
+    @CarpetRule(
+            desc = "A limiter for updates happening on the main thread to prevent crashes on instant tile tick (0 = off)",
+            category = {BUGFIX},
+            options = {"0", "1000", "10000"},
+            strict = false,
+            validator = "validateNonNegativeInt"
+    )
+    public static int limitITTupdates = 0;
+
+    @CarpetRule(
+            desc = "Fixes players turning invisible when dying or using portals (MC-92916)",
+            category = {BUGFIX}
+    )
+    public static boolean playersTurningInvisibleFix = false;
+
+    @CarpetRule(
+            desc = "Fixes minecarts and boats not tracking properly when players ride them",
+            category = {BUGFIX}
+    )
+    public static boolean entityTrackerFix = false;
+
+    @CarpetRule(
+            desc = "Sets the length of the villager door-check queue (default 64)",
+            category = {EXPERIMENTAL},
+            options = {"64", "256", "1024"},
+            strict = false,
+            validator = "validateNonNegativeInt"
+    )
+    public static int villagerQueueLength = 64;
+
+    @CarpetRule(
+            desc = "Disables the village door ticking queue so all queued villager positions process every tick",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean disableVillagerQueue = false;
+
+    @CarpetRule(
+            desc = "Fixes double tile tick scheduling",
+            category = {BUGFIX}
+    )
+    public static boolean doubleTileTickSchedulingFix = false;
+
+    @CarpetRule(
+            desc = "Optimizes tile entity removal from the world using identity set lookups",
+            category = {OPTIMIZATIONS}
+    )
+    public static boolean optimizedTileEntityRemoval = false;
+
+    @CarpetRule(
+            desc = "Beacons send out async block updates when powered",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean asyncBeaconUpdates = false;
+
+    @CarpetRule(
+            desc = "Fixes ender pearl bugs removing them when players relog, similar to 1.15",
+            category = {BUGFIX}
+    )
+    public static boolean fixedPearlBugs = false;
+
     private static final Map<String, ParsedRule> RULES_BY_LOWER = new LinkedHashMap<>();
     private static volatile boolean locked = false;
     private static volatile Path activeConfFile = null;

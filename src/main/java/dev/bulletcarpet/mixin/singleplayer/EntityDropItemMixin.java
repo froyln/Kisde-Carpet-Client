@@ -1,10 +1,12 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.helpers.CarefulDropHelper;
+import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,6 +28,16 @@ public abstract class EntityDropItemMixin {
             return Double.MAX_VALUE;
         }
         return original;
+    }
+
+    @Inject(method = "writeToNBTOptional(Lnet/minecraft/nbt/NBTTagCompound;)Z", at = @At("HEAD"), cancellable = true)
+    private void kisde$duplicationFixRidingEntitys(NBTTagCompound compound, CallbackInfoReturnable<Boolean> cir) {
+        Entity self = (Entity) (Object) this;
+        if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
+                && SingleplayerCarpetSettings.duplicationFixRidingEntitys
+                && SingleplayerMixinState.hasPlayerPassenger(self)) {
+            cir.setReturnValue(Boolean.FALSE);
+        }
     }
 
     @Inject(

@@ -42,6 +42,7 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `1.8Spawning` | `false` | EXPERIMENTAL | Using old 1.8 spawning rules: always 4 mobs per pack and honoring entity collisions while spawning |
 | `alwaysSetPlayerIntoSurvival` | `false` | EXPERIMENTAL | Always sets joining players into survival mode |
 | `antiCheatSpeed` | `false` | CREATIVE, SURVIVAL | Prevents players from rubberbanding when moving too fast |
+| `asyncBeaconUpdates` | `false` | EXPERIMENTAL | Beacons send out async block updates when powered |
 | `bedrockDropsAsItem` | `false` | EXPERIMENTAL | Bedrock drops as an item when broken |
 | `bedSetSpawn` | `false` | SURVIVAL, KISDE | Right-clicking a nearby bed sets your respawn point even during the day or near monsters |
 | `blockPlacementIgnoreEntity` | `false` | CREATIVE, KISDE | Creative players can place blocks inside entities. |
@@ -115,22 +116,29 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `disablePlayerCollision` | `false` | CREATIVE, EXPERIMENTAL | Disables entity-to-player pushing collisions |
 | `disableSpawnChunks` | `false` | CREATIVE | Prevents spawn chunks from staying loaded |
 | `disableUpdateSuppressionLogging` | `false` | BUGFIX, VASTECH | Logs update suppression tasks as one line instead of a stack trace |
+| `disableVillagerQueue` | `false` | EXPERIMENTAL | Disables the village door ticking queue so all queued villager positions process every tick |
 | `disableWandering` | `false` | CREATIVE | Disables passive mob wandering AI |
 | `dismountFix` | `false` | BUGFIX | Fixes dismount behavior that leads to ghost riders |
+| `dispenserMinecartFiller` | `false` | EXPERIMENTAL, FEATURE | Minecarts can be filled with hoppers, chests, TNT and furnaces by dispensers |
+| `dispenserWaterBottle` | `false` | EXPERIMENTAL, FEATURE | Water bottles in dispensers fill with water when dispensed with water in front |
 | `displayMobAI` | `false` | CREATIVE | Displays active mob AI tasks in their custom nametag |
 | `doorDeregistrationTime` | `1200` | CREATIVE | Customizable village door deregistration time in ticks |
 | `doubleRetraction` | `false` | EXPERIMENTAL | Restores 1.8 piston double retraction behavior |
+| `doubleTileTickSchedulingFix` | `false` | BUGFIX | Fixes double tile tick scheduling |
 | `duplicationFixGravityBlocks` | `false` | BUGFIX | Fixes duplication of items when using gravity blocks through portals |
 | `duplicationFixItemFrame` | `false` | BUGFIX | Prevents item frame duplication when broken by pistons/explosions |
+| `duplicationFixLogout` | `false` | BUGFIX | Fixes duplication of items when players drop items on the ground and log out at the same time |
 | `duplicationFixMovingCarpets` | `false` | BUGFIX | Fixes duplication of carpets when pushed by pistons |
 | `duplicationFixMovingRail` | `false` | BUGFIX | Prevents moving rail duplication with pistons |
 | `duplicationFixMovingTNT` | `false` | BUGFIX | Prevents moving TNT duplication with pistons |
 | `duplicationFixPortalEntitys` | `false` | BUGFIX | Fixes duplication of items when entities enter end portals and die the same time |
+| `duplicationFixRidingEntitys` | `false` | BUGFIX | Fixes duplication of entities when players log out riding entities in unloaded chunks |
 | `duplicationFixUpdateSuppression` | `false` | BUGFIX | Fixes duplication of blocks when using update suppression |
 | `elytraCheckFix` | `false` | BUGFIX | Fixes elytra deployment check on the server |
 | `elytraTradable` | `false` | FEATURE, SURVIVAL | Elytras can be traded by Leatherworker villagers |
 | `enableStableLCGNetherEnd` | `false` | EXPERIMENTAL | Disables snow, ice and lightning in nether and end for stable LCG |
 | `endGatewayCooldown` | `true` | SURVIVAL, KISDE | Toggle for end gateway cooldown |
+| `entityTrackerFix` | `false` | BUGFIX | Fixes minecarts and boats not tracking properly when players ride them |
 | `explosionNoBlockDamage` | `false` | TNT | Explosions won't destroy blocks |
 | `extendedConnectivity` | `false` | EXPERIMENTAL | Extends quasi-connectivity range for pistons and dispensers |
 | `fakePlayerDropInventoryOnKill` | `false` | FEATURE, KISDE | Drops fake player inventories on /player kill or /kill, even with keepInventory |
@@ -139,6 +147,7 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `farmlandBug` | `false` | EXPERIMENTAL | Prevents falling entities from trampling farmland |
 | `fillLimit` | `32768` | CREATIVE | Customizable fill/clone volume limit |
 | `fillUpdates` | `true` | CREATIVE | fill/clone commands cause block updates |
+| `fixedPearlBugs` | `false` | BUGFIX | Fixes ender pearl bugs removing them when players relog, similar to 1.15 |
 | `flippinCactus` | `false` | CREATIVE, SURVIVAL | Players can flip and rotate blocks when holding a cactus |
 | `flyingMachineTransparent` | `false` | CREATIVE | Transparent observers, TNT and redstone blocks. May cause lighting artifacts |
 | `freezeBlockEventsOnTickFreeze` | `true` | CREATIVE, VASTECH | Freezes queued block events during tick freeze |
@@ -157,6 +166,7 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `instantFallingFlag` | `false` | CREATIVE | Sets BlockFalling.fallInstantly to true, making falling blocks fall instantly |
 | `instantScheduling` | `false` | CREATIVE | Executes 0-delay scheduled block ticks immediately |
 | `itemDesynchFix` | `false` | BUGFIX | Fixes item desynchs when transferring items |
+| `limitITTupdates` | `0` | BUGFIX | A limiter for updates happening on the main thread to prevent crashes on instant tile tick (0 = off) |
 | `maxEntityCollisions` | `0` | EXPERIMENTAL | Limits entity-to-entity collisions per tick (0 = vanilla unlimited) |
 | `mergeTNT` | `false` | TNT | Merges stationary primed TNT entities with the same fuse |
 | `noteBlockImitationOf1_13` | `false` | EXPERIMENTAL | Note blocks have update capabilities behaviour from 1.13 |
@@ -164,10 +174,12 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `observersDoNonUpdate` | `false` | CREATIVE | Observers do not cause block updates when pulsing |
 | `opPlayerNoCheat` | `false` | COMMANDS, KISDE | Blocks OP players from using gamemode, tp, teleport, give, setblock and summon |
 | `optimizedDespawnRange` | `false` | OPTIMIZATIONS | Skips spawning in worlds with no eligible chunks and immediately removes mobs that would despawn |
+| `optimizedTileEntityRemoval` | `false` | OPTIMIZATIONS | Optimizes tile entity removal from the world using identity set lookups |
 | `oreUpdateSuppressor` | `false` | CREATIVE | Emerald ore receiving a block update throws a StackOverflowError, simulating an update suppressor |
 | `playerChunkLoadingFix` | `false` | BUGFIX | Fixes player position truncation causing chunks to load with one block offset to chunk borders |
 | `playerSit` | `false` | CREATIVE, KISDE | Sit after three quick sneaks while on the ground. |
 | `playerSkullsByChargedCreeper` | `false` | FEATURE, SURVIVAL | Players killed by charged creepers drop their skull |
+| `playersTurningInvisibleFix` | `false` | BUGFIX | Fixes players turning invisible when dying or using portals (MC-92916) |
 | `portalSuffocationFix` | `false` | BUGFIX | Prevents suffocation when teleporting through Nether portals |
 | `pushLimit` | `12` | CREATIVE | Customizable piston push limit |
 | `quasiConnectivity` | `true` | CREATIVE | Pistons, droppers and dispensers react if block above them is powered |
@@ -183,6 +195,7 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `renewableElderGuardians` | `false` | EXPERIMENTAL, FEATURE | Guardians struck by lightning turn into Elder Guardians |
 | `renewablePackedIce` | `false` | EXPERIMENTAL, SURVIVAL | Falling anvils crush stacked ice blocks into packed ice |
 | `repeaterPoweredTerracotta` | `false` | EXPERIMENTAL, CREATIVE | Glazed terracotta behind a repeater multiplies its delay |
+| `rotatorBlock` | `false` | EXPERIMENTAL, FEATURE | Cactus in dispensers rotates blocks |
 | `scoreboardStats` | `false` | COMMANDS, SURVIVAL | Enables /sb command to display scoreboard statistics |
 | `sendDuplicateEntitiesToClients` | `false` | EXPERIMENTAL | Sends invisible duplicate UUID entities to clients |
 | `setBlockCanPlaceLitObservers` | `false` | CREATIVE | Preserves the powered metadata bit when placing observers with commands |
@@ -194,6 +207,7 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `spectatorsDontLoadChunks` | `false` | CREATIVE, EXPERIMENTAL | Spectators do not load or generate chunks |
 | `spongeRandom` | `false` | EXPERIMENTAL, FEATURE | Sponge responds to random ticks (dries in sunlight, wets near water/rain) |
 | `stackableEmptyShulkerBoxes` | `false` | SURVIVAL, FEATURE | Empty shulker boxes can stack when dropped or broken |
+| `stackableShulkersPlayerInventory` | `false` | FEATURE, SURVIVAL | Allows empty shulker boxes to stack in the player inventory |
 | `structureBlockLimit` | `32` | CREATIVE | Customizable structure block size limit |
 | `structuresReplaceEntities` | `false` | CREATIVE | Structure blocks remove entities in the bounding box when load entity option is enabled |
 | `summonNaturalLightning` | `false` | CREATIVE | Allows summoning natural lightning bolts with /summon lightning_bolt |
@@ -211,6 +225,7 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `updateSuppressionCrashFix` | `false` | BUGFIX | Prevents StackOverflowError update suppressors from crashing the game |
 | `updateTabEveryGametick` | `false` | EXPERIMENTAL | Updates the /log HUD tab footer every gametick instead of every second |
 | `villagerInventoryDropFix` | `false` | BUGFIX | Villagers drop their inventory items when killed |
+| `villagerQueueLength` | `64` | EXPERIMENTAL | Sets the length of the villager door-check queue (default 64) |
 | `villagersRandomStart` | `false` | OPTIMIZATIONS | Delays the first door check of villagers instead of running instantly |
 | `villagerTickingRate` | `0` | EXPERIMENTAL | Changes villager ticking rate. Set 0 for default 70-119 rate |
 | `worldEdit` | `false` | COMMANDS, CREATIVE | Enables WorldEdit commands (//wand, //set, //copy, //paste, //undo, etc.) in singleplayer |

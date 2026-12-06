@@ -29,6 +29,40 @@ public final class SingleplayerMixinState {
 
     public static final Set<BlockPos> PISTON_DUPE_FIX_LOCATIONS = new HashSet<>();
 
+    public static final ThreadLocal<Boolean> PLAYER_INVENTORY_STACKING = new ThreadLocal<Boolean>() {
+        @Override
+        protected Boolean initialValue() {
+            return Boolean.FALSE;
+        }
+    };
+
+    public static int limitITTCounter = 0;
+
+    public static boolean hasPlayerPassenger(Entity entity) {
+        if (entity == null) {
+            return false;
+        }
+        for (Entity passenger : entity.getPassengers()) {
+            if (passenger instanceof net.minecraft.entity.player.EntityPlayer || hasPlayerPassenger(passenger)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void submitAsyncBeaconUpdate(final net.minecraft.world.World world, final BlockPos pos, final net.minecraft.block.Block block) {
+        net.minecraft.util.HttpUtil.DOWNLOADER_EXECUTOR.submit(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    world.notifyNeighborsRespectDebug(pos, block, true);
+                } catch (Throwable e) {
+                    LOGGER.debug("asyncBeaconUpdates error at {}", pos, e);
+                }
+            }
+        });
+    }
+
     public static final ThreadLocal<Boolean> IGNORE_CHEST_OBSTRUCTION = new ThreadLocal<Boolean>() {
         @Override
         protected Boolean initialValue() {
