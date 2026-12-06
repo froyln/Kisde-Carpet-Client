@@ -20,10 +20,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 public final class SingleplayerMixinState {
     public static final Logger LOGGER = LogManager.getLogger("Kisde-Carpet");
+    public static final Random GOLEM_RNG = new Random();
 
     public static final Set<BlockPos> PISTON_DUPE_FIX_LOCATIONS = new HashSet<>();
 

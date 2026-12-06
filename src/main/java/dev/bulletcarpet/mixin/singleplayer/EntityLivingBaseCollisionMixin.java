@@ -9,11 +9,21 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
 @Mixin(EntityLivingBase.class)
 public abstract class EntityLivingBaseCollisionMixin {
+    @Inject(method = "canDropLoot()Z", at = @At("HEAD"), cancellable = true)
+    private void kisde$duplicationFixPortalEntitys(CallbackInfoReturnable<Boolean> cir) {
+        Entity self = (Entity) (Object) this;
+        if (self.isDead
+                && SingleplayerCarpetSettings.isActiveForServerWorld(self.world)
+                && SingleplayerCarpetSettings.duplicationFixPortalEntitys) {
+            cir.setReturnValue(Boolean.FALSE);
+        }
+    }
     @Inject(method = "collideWithNearbyEntities()V", at = @At("HEAD"), cancellable = true)
     private void kisde$skipNearbyEntityCollision(CallbackInfo ci) {
         Entity self = (Entity) (Object) this;

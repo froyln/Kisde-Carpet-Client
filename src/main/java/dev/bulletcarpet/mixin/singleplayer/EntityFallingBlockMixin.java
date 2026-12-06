@@ -22,6 +22,19 @@ public abstract class EntityFallingBlockMixin extends Entity {
         super(worldIn);
     }
 
+    @Inject(
+            method = "onUpdate()V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/item/EntityFallingBlock;move(Lnet/minecraft/entity/MoverType;DDD)V", shift = At.Shift.AFTER),
+            cancellable = true
+    )
+    private void kisde$duplicationFixGravityBlocks(CallbackInfo ci) {
+        if (this.isDead
+                && SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
+                && SingleplayerCarpetSettings.duplicationFixGravityBlocks) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "onUpdate()V", at = @At("TAIL"))
     private void kisde$renewablePackedIce(CallbackInfo ci) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld(this.world)

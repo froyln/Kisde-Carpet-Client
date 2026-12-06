@@ -1,10 +1,13 @@
 package dev.bulletcarpet.singleplayer.rules;
 
+import dev.bulletcarpet.mixin.singleplayer.BlockPropertiesInvoker;
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
 import net.minecraft.block.BlockFalling;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Bootstrap;
 import net.minecraft.world.World;
 
 import java.io.IOException;
@@ -23,6 +26,7 @@ import static dev.bulletcarpet.singleplayer.rules.RuleCategory.COMMANDS;
 import static dev.bulletcarpet.singleplayer.rules.RuleCategory.CREATIVE;
 import static dev.bulletcarpet.singleplayer.rules.RuleCategory.EXPERIMENTAL;
 import static dev.bulletcarpet.singleplayer.rules.RuleCategory.FEATURE;
+import static dev.bulletcarpet.singleplayer.rules.RuleCategory.OPTIMIZATIONS;
 import static dev.bulletcarpet.singleplayer.rules.RuleCategory.KISDE;
 import static dev.bulletcarpet.singleplayer.rules.RuleCategory.SURVIVAL;
 import static dev.bulletcarpet.singleplayer.rules.RuleCategory.TNT;
@@ -994,6 +998,156 @@ public final class SingleplayerCarpetSettings {
     )
     public static boolean duplicationFixMovingRail = false;
 
+    @CarpetRule(
+            desc = "Pumpkins and fence gates can be placed in mid air",
+            category = {CREATIVE, SURVIVAL}
+    )
+    public static boolean relaxedBlockPlacement = false;
+
+    @CarpetRule(
+            desc = "Transparent observers, TNT and redstone blocks. May cause lighting artifacts",
+            category = {CREATIVE},
+            validator = "validateFlyingMachineTransparent"
+    )
+    public static boolean flyingMachineTransparent = false;
+
+    @CarpetRule(
+            desc = "Observer delays depend on stained hardened clay aka terracotta on which they are placed",
+            category = {EXPERIMENTAL, FEATURE}
+    )
+    public static boolean observerPoweredTerracotta = false;
+
+    @CarpetRule(
+            desc = "Preserves the powered metadata bit when placing observers with commands",
+            category = {CREATIVE}
+    )
+    public static boolean setBlockCanPlaceLitObservers = false;
+
+    @CarpetRule(
+            desc = "Standing signs on emerald blocks display received redstone power",
+            category = {CREATIVE, FEATURE}
+    )
+    public static boolean signComparatorDisplay = false;
+
+    @CarpetRule(
+            desc = "Sponge responds to random ticks (dries in sunlight, wets near water/rain)",
+            category = {EXPERIMENTAL, FEATURE},
+            validator = "validateSpongeRandom"
+    )
+    public static boolean spongeRandom = false;
+
+    @CarpetRule(
+            desc = "Note blocks have update capabilities behaviour from 1.13",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean noteBlockImitationOf1_13 = false;
+
+    @CarpetRule(
+            desc = "Fixes block states in F3 debug mode not updating for hoppers, droppers and dispensers",
+            category = {BUGFIX}
+    )
+    public static boolean blockStateSyncing = false;
+
+    @CarpetRule(
+            name = "1.8Spawning",
+            desc = "Using old 1.8 spawning rules: always 4 mobs per pack and honoring entity collisions while spawning",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean _1_8Spawning = false;
+
+    @CarpetRule(
+            desc = "Skips spawning in worlds with no eligible chunks and immediately removes mobs that would despawn",
+            category = {OPTIMIZATIONS}
+    )
+    public static boolean optimizedDespawnRange = false;
+
+    @CarpetRule(
+            desc = "Structure blocks remove entities in the bounding box when load entity option is enabled",
+            category = {CREATIVE}
+    )
+    public static boolean structuresReplaceEntities = false;
+
+    @CarpetRule(
+            desc = "Disables snow, ice and lightning in nether and end for stable LCG",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean enableStableLCGNetherEnd = false;
+
+    @CarpetRule(
+            desc = "Sends invisible duplicate UUID entities to clients",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean sendDuplicateEntitiesToClients = false;
+
+    @CarpetRule(
+            desc = "Fixes item desynchs when transferring items",
+            category = {BUGFIX}
+    )
+    public static boolean itemDesynchFix = false;
+
+    @CarpetRule(
+            desc = "Fixes the speed loss on entities after reload",
+            category = {BUGFIX}
+    )
+    public static boolean reloadEntitySpeedlossFix = false;
+
+    @CarpetRule(
+            desc = "Fixes duplication of items when using gravity blocks through portals",
+            category = {BUGFIX}
+    )
+    public static boolean duplicationFixGravityBlocks = false;
+
+    @CarpetRule(
+            desc = "Fixes duplication of carpets when pushed by pistons",
+            category = {BUGFIX}
+    )
+    public static boolean duplicationFixMovingCarpets = false;
+
+    @CarpetRule(
+            desc = "Fixes duplication of blocks when using update suppression",
+            category = {BUGFIX}
+    )
+    public static boolean duplicationFixUpdateSuppression = false;
+
+    @CarpetRule(
+            desc = "Fixes duplication of items when entities enter end portals and die the same time",
+            category = {BUGFIX}
+    )
+    public static boolean duplicationFixPortalEntitys = false;
+
+    @CarpetRule(
+            desc = "Changes villager ticking rate. Set 0 for default 70-119 rate",
+            category = {EXPERIMENTAL},
+            options = {"0", "70", "120"},
+            strict = false,
+            validator = "validateNonNegativeInt"
+    )
+    public static int villagerTickingRate = 0;
+
+    @CarpetRule(
+            desc = "Delays the first door check of villagers instead of running instantly",
+            category = {OPTIMIZATIONS}
+    )
+    public static boolean villagersRandomStart = false;
+
+    @CarpetRule(
+            desc = "Use alternate RNG to prevent RNG manipulation of golem spawns",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean golemRNG = false;
+
+    @CarpetRule(
+            desc = "Elytras can be traded by Leatherworker villagers",
+            category = {FEATURE, SURVIVAL}
+    )
+    public static boolean elytraTradable = false;
+
+    @CarpetRule(
+            desc = "Fixes player position truncation causing chunks to load with one block offset to chunk borders",
+            category = {BUGFIX}
+    )
+    public static boolean playerChunkLoadingFix = false;
+
     private static final Map<String, ParsedRule> RULES_BY_LOWER = new LinkedHashMap<>();
     private static volatile boolean locked = false;
     private static volatile Path activeConfFile = null;
@@ -1047,6 +1201,49 @@ public final class SingleplayerCarpetSettings {
         }
         BlockFalling.fallInstantly = Boolean.parseBoolean(value);
         return true;
+    }
+
+    @SuppressWarnings("unused")
+    private static boolean validateFlyingMachineTransparent(String value) {
+        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+            return false;
+        }
+        applyFlyingMachineTransparent(Boolean.parseBoolean(value));
+        return true;
+    }
+
+    @SuppressWarnings("unused")
+    private static boolean validateSpongeRandom(String value) {
+        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+            return false;
+        }
+        applySpongeRandom(Boolean.parseBoolean(value));
+        return true;
+    }
+
+    private static void applyFlyingMachineTransparent(boolean transparent) {
+        if (!Bootstrap.isRegistered()) {
+            return;
+        }
+        int opacity = transparent ? 0 : 255;
+        if (Blocks.OBSERVER != null) {
+            ((BlockPropertiesInvoker) Blocks.OBSERVER).kisde$setLightOpacity(opacity);
+        }
+        if (Blocks.REDSTONE_BLOCK != null) {
+            ((BlockPropertiesInvoker) Blocks.REDSTONE_BLOCK).kisde$setLightOpacity(opacity);
+        }
+        if (Blocks.TNT != null) {
+            ((BlockPropertiesInvoker) Blocks.TNT).kisde$setLightOpacity(opacity);
+        }
+    }
+
+    private static void applySpongeRandom(boolean randomTick) {
+        if (!Bootstrap.isRegistered()) {
+            return;
+        }
+        if (Blocks.SPONGE != null) {
+            ((BlockPropertiesInvoker) Blocks.SPONGE).kisde$setTickRandomly(randomTick);
+        }
     }
 
     public static boolean isLocked() {
@@ -1149,6 +1346,8 @@ public final class SingleplayerCarpetSettings {
             rule.resetToDefault();
         }
         BlockFalling.fallInstantly = false;
+        applyFlyingMachineTransparent(false);
+        applySpongeRandom(false);
     }
 
     public static void loadFromConf(Path confFile) throws IOException {

@@ -49,7 +49,9 @@ public abstract class BlockPistonQCMixin {
     private List<BlockPos> kisde$trackMovingBlocks(BlockPistonStructureHelper helper, World worldIn, BlockPos pos, EnumFacing direction, boolean extending) {
         List<BlockPos> blocks = helper.getBlocksToMove();
         if (SingleplayerCarpetSettings.isActiveForServerWorld(worldIn)
-                && (SingleplayerCarpetSettings.duplicationFixMovingTNT || SingleplayerCarpetSettings.duplicationFixMovingRail)) {
+                && (SingleplayerCarpetSettings.duplicationFixMovingTNT
+                || SingleplayerCarpetSettings.duplicationFixMovingRail
+                || SingleplayerCarpetSettings.duplicationFixMovingCarpets)) {
             SingleplayerMixinState.PISTON_DUPE_FIX_LOCATIONS.addAll(blocks);
         }
         return blocks;

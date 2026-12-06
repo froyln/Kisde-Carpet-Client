@@ -94,6 +94,18 @@ public abstract class WorldUpdatesMixin {
         entity.dismountRidingEntity();
     }
 
+    @Redirect(
+            method = "checkNoEntityCollision(Lnet/minecraft/util/math/AxisAlignedBB;Lnet/minecraft/entity/Entity;)Z",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;isRidingSameEntity(Lnet/minecraft/entity/Entity;)Z")
+    )
+    private boolean kisde$18SpawningCollision(Entity entity, Entity other) {
+        if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
+                && SingleplayerCarpetSettings._1_8Spawning) {
+            return true;
+        }
+        return entity.isRidingSameEntity(other);
+    }
+
     @Inject(method = "updateObservingBlocksAt(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;)V", at = @At("HEAD"), cancellable = true)
     private void kisde$skipObserverUpdates(BlockPos pos, Block blockType, CallbackInfo ci) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)

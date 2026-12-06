@@ -113,6 +113,17 @@
     "singleplayer.BlockRedstoneDiodeMixin",
     "singleplayer.CommandTPMixin",
     "singleplayer.EntityRidingAccessor",
-    "singleplayer.EntityAITasksAccessor"
+    "singleplayer.EntityAITasksAccessor",
+    "singleplayer.BlockPropertiesInvoker",
+    "singleplayer.BlockPumpkinMixin",
+    "singleplayer.BlockFenceGateMixin",
+    "singleplayer.BlockStandingSignMixin",
+    "singleplayer.BlockSpongeMixin",
+    "singleplayer.BlockNoteMixin",
+    "singleplayer.BlockHopperMixin",
+    "singleplayer.BlockCarpetMixin",
+    "singleplayer.BlockContainerMixin",
+    "singleplayer.TemplateMixin",
+    "singleplayer.WorldEntitySpawnerMixin"
   ]
 }
