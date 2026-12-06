@@ -46,9 +46,13 @@ public abstract class VillageRulesMixin {
             at = @At(value = "INVOKE", target = "Ljava/util/Random;nextInt(I)I", remap = false)
     )
     private int kisde$golemRngTick(Random rand, int bound) {
-        if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
-                && SingleplayerCarpetSettings.golemRNG) {
-            return SingleplayerMixinState.GOLEM_RNG.nextInt(bound);
+        if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world)) {
+            if (SingleplayerCarpetSettings.extremeBehaviours && bound == 7000) {
+                return rand.nextInt(2);
+            }
+            if (SingleplayerCarpetSettings.golemRNG) {
+                return SingleplayerMixinState.GOLEM_RNG.nextInt(bound);
+            }
         }
         return rand.nextInt(bound);
     }

@@ -38,6 +38,22 @@ public final class SingleplayerMixinState {
 
     public static int limitITTCounter = 0;
 
+    public static final double[] TNT_MOVE_CACHE = new double[12];
+    public static final boolean[] TNT_MOVE_BOOL_CACHE = new boolean[2];
+    public static int tntMoveCacheTime = -1;
+
+    public static final double[] FALLING_MOVE_CACHE = new double[12];
+    public static final boolean[] FALLING_MOVE_BOOL_CACHE = new boolean[2];
+    public static int fallingMoveCacheTime = -1;
+
+    public static final java.util.Random END_RNG_RANDOM = new java.util.Random();
+
+    public static java.util.Random setEndRngSeed(int chunkX, int chunkZ, int seed) {
+        long i = (long) chunkX * 341873128712L + (long) chunkZ * 132897987541L + (long) seed;
+        END_RNG_RANDOM.setSeed(i);
+        return END_RNG_RANDOM;
+    }
+
     public static boolean hasPlayerPassenger(Entity entity) {
         if (entity == null) {
             return false;

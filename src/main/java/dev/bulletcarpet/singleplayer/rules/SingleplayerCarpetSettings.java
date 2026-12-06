@@ -1037,6 +1037,7 @@ public final class SingleplayerCarpetSettings {
     public static boolean spongeRandom = false;
 
     @CarpetRule(
+            name = "noteBlockImitationOf1.13",
             desc = "Note blocks have update capabilities behaviour from 1.13",
             category = {EXPERIMENTAL}
     )
@@ -1244,6 +1245,63 @@ public final class SingleplayerCarpetSettings {
     )
     public static boolean fixedPearlBugs = false;
 
+    @CarpetRule(
+            desc = "When true, the game acts as if a permaloader is running and keeps loaded chunks from unloading",
+            category = {CREATIVE, EXPERIMENTAL}
+    )
+    public static boolean simulatePermaloader = false;
+
+    @CarpetRule(
+            desc = "Structure bounding boxes (i.e. witch huts) will generate and serialize accurately",
+            category = {BUGFIX}
+    )
+    public static boolean boundingBoxFix = false;
+
+    @CarpetRule(
+            desc = "Turning nether fortress RNG manipulation on or off",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean netherRNG = false;
+
+    @CarpetRule(
+            desc = "Turning end city RNG manipulation on or off",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean endRNG = false;
+
+    @CarpetRule(
+            desc = "Optimizes TNT movement when using cannons by caching identical consecutive movement",
+            category = {OPTIMIZATIONS, TNT}
+    )
+    public static boolean TNTmovementOptimization = false;
+
+    @CarpetRule(
+            desc = "Optimizes falling block entity movement when using cannons by caching identical consecutive movement",
+            category = {OPTIMIZATIONS}
+    )
+    public static boolean fallingMovementOptimization = false;
+
+    @CarpetRule(
+            desc = "Droppers pointing into a crafting table auto-craft recipes from their 3x3 inventory",
+            category = {EXPERIMENTAL, FEATURE}
+    )
+    public static boolean autoCraftingDropper = false;
+
+    @CarpetRule(
+            desc = "Changes the view distance of the integrated server (0 = use client setting, 2-32)",
+            category = {CREATIVE},
+            options = {"0", "12", "16", "32"},
+            strict = false,
+            validator = "validateViewDistance"
+    )
+    public static int viewDistance = 0;
+
+    @CarpetRule(
+            desc = "Edge cases are as frequent as common cases, for testing only",
+            category = {EXPERIMENTAL}
+    )
+    public static boolean extremeBehaviours = false;
+
     private static final Map<String, ParsedRule> RULES_BY_LOWER = new LinkedHashMap<>();
     private static volatile boolean locked = false;
     private static volatile Path activeConfFile = null;
@@ -1315,6 +1373,23 @@ public final class SingleplayerCarpetSettings {
         }
         applySpongeRandom(Boolean.parseBoolean(value));
         return true;
+    }
+
+    @SuppressWarnings("unused")
+    private static boolean validateViewDistance(String value) {
+        try {
+            int parsed = Integer.parseInt(value);
+            if (parsed < 0 || parsed > 32) {
+                return false;
+            }
+            if (parsed >= 2 && SingleplayerCarpetServer.getActiveServer() != null
+                    && SingleplayerCarpetServer.getActiveServer().getPlayerList() != null) {
+                SingleplayerCarpetServer.getActiveServer().getPlayerList().setViewDistance(parsed);
+            }
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     private static void applyFlyingMachineTransparent(boolean transparent) {

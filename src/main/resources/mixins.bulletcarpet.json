@@ -130,6 +130,11 @@
     "singleplayer.EntityTrackerEntryMixin",
     "singleplayer.VillageCollectionMixin",
     "singleplayer.EntityThrowableMixin",
-    "singleplayer.BlockBeaconMixin"
+    "singleplayer.BlockBeaconMixin",
+    "singleplayer.ChunkProviderServerMixin",
+    "singleplayer.StructureStartMixin",
+    "singleplayer.MapGenNetherBridgeMixin",
+    "singleplayer.MapGenEndCityMixin",
+    "singleplayer.BlockDropperMixin"
   ]
 }

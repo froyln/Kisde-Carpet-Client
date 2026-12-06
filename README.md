@@ -43,10 +43,12 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `alwaysSetPlayerIntoSurvival` | `false` | EXPERIMENTAL | Always sets joining players into survival mode |
 | `antiCheatSpeed` | `false` | CREATIVE, SURVIVAL | Prevents players from rubberbanding when moving too fast |
 | `asyncBeaconUpdates` | `false` | EXPERIMENTAL | Beacons send out async block updates when powered |
+| `autoCraftingDropper` | `false` | EXPERIMENTAL, FEATURE | Droppers pointing into a crafting table auto-craft recipes from their 3x3 inventory |
 | `bedrockDropsAsItem` | `false` | EXPERIMENTAL | Bedrock drops as an item when broken |
 | `bedSetSpawn` | `false` | SURVIVAL, KISDE | Right-clicking a nearby bed sets your respawn point even during the day or near monsters |
 | `blockPlacementIgnoreEntity` | `false` | CREATIVE, KISDE | Creative players can place blocks inside entities. |
 | `blockStateSyncing` | `false` | BUGFIX | Fixes block states in F3 debug mode not updating for hoppers, droppers and dispensers |
+| `boundingBoxFix` | `false` | BUGFIX | Structure bounding boxes (i.e. witch huts) will generate and serialize accurately |
 | `breedingMountingDisabled` | `false` | BUGFIX | Prevents mounting animals when holding their breeding food |
 | `cakeAlwaysEat` | `false` | CREATIVE | Players can always eat cake even when full |
 | `calmNetherFires` | `false` | EXPERIMENTAL | Permanent fires on netherrack/magma do not schedule random updates |
@@ -138,12 +140,15 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `elytraTradable` | `false` | FEATURE, SURVIVAL | Elytras can be traded by Leatherworker villagers |
 | `enableStableLCGNetherEnd` | `false` | EXPERIMENTAL | Disables snow, ice and lightning in nether and end for stable LCG |
 | `endGatewayCooldown` | `true` | SURVIVAL, KISDE | Toggle for end gateway cooldown |
+| `endRNG` | `false` | EXPERIMENTAL | Turning end city RNG manipulation on or off |
 | `entityTrackerFix` | `false` | BUGFIX | Fixes minecarts and boats not tracking properly when players ride them |
 | `explosionNoBlockDamage` | `false` | TNT | Explosions won't destroy blocks |
 | `extendedConnectivity` | `false` | EXPERIMENTAL | Extends quasi-connectivity range for pistons and dispensers |
+| `extremeBehaviours` | `false` | EXPERIMENTAL | Edge cases are as frequent as common cases, for testing only |
 | `fakePlayerDropInventoryOnKill` | `false` | FEATURE, KISDE | Drops fake player inventories on /player kill or /kill, even with keepInventory |
 | `fakePlayerFallDamage` | `true` | CREATIVE, KISDE | Toggle whether fake players take fall damage |
 | `fakePlayerStats` | `false` | FEATURE | Fake players record statistics in the world |
+| `fallingMovementOptimization` | `false` | OPTIMIZATIONS | Optimizes falling block entity movement when using cannons by caching identical consecutive movement |
 | `farmlandBug` | `false` | EXPERIMENTAL | Prevents falling entities from trampling farmland |
 | `fillLimit` | `32768` | CREATIVE | Customizable fill/clone volume limit |
 | `fillUpdates` | `true` | CREATIVE | fill/clone commands cause block updates |
@@ -169,7 +174,8 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `limitITTupdates` | `0` | BUGFIX | A limiter for updates happening on the main thread to prevent crashes on instant tile tick (0 = off) |
 | `maxEntityCollisions` | `0` | EXPERIMENTAL | Limits entity-to-entity collisions per tick (0 = vanilla unlimited) |
 | `mergeTNT` | `false` | TNT | Merges stationary primed TNT entities with the same fuse |
-| `noteBlockImitationOf1_13` | `false` | EXPERIMENTAL | Note blocks have update capabilities behaviour from 1.13 |
+| `netherRNG` | `false` | EXPERIMENTAL | Turning nether fortress RNG manipulation on or off |
+| `noteBlockImitationOf1.13` | `false` | EXPERIMENTAL | Note blocks have update capabilities behaviour from 1.13 |
 | `observerPoweredTerracotta` | `false` | EXPERIMENTAL, FEATURE | Observer delays depend on stained hardened clay aka terracotta on which they are placed |
 | `observersDoNonUpdate` | `false` | CREATIVE | Observers do not cause block updates when pulsing |
 | `opPlayerNoCheat` | `false` | COMMANDS, KISDE | Blocks OP players from using gamemode, tp, teleport, give, setblock and summon |
@@ -203,6 +209,7 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `signComparatorDisplay` | `false` | CREATIVE, FEATURE | Standing signs on emerald blocks display received redstone power |
 | `signComparatorOutput` | `false` | CREATIVE, VASTECH | Signs with a number 0-15 on the first line emit comparator signal strength |
 | `silverFishDropGravel` | `false` | EXPERIMENTAL, SURVIVAL | Silverfish drop a gravel item when breaking out of a block |
+| `simulatePermaloader` | `false` | CREATIVE, EXPERIMENTAL | When true, the game acts as if a permaloader is running and keeps loaded chunks from unloading |
 | `sleepingThreshold` | `100` | SURVIVAL | Percentage of players required to sleep to skip the night |
 | `spectatorsDontLoadChunks` | `false` | CREATIVE, EXPERIMENTAL | Spectators do not load or generate chunks |
 | `spongeRandom` | `false` | EXPERIMENTAL, FEATURE | Sponge responds to random ticks (dries in sunlight, wets near water/rain) |
@@ -218,12 +225,14 @@ Browse all 123 registered singleplayer rules below. Defaults apply before `carpe
 | `TNTdoesNotPrime` | `false` | CREATIVE, TNT, VASTECH | Prevents existing TNT from priming on redstone neighbor updates |
 | `TNTDoNotUpdate` | `false` | CREATIVE, TNT | TNT doesn't update when placed against a power source |
 | `tntFuseLength` | `80` | CREATIVE, TNT | Customizable TNT fuse length in ticks |
+| `TNTmovementOptimization` | `false` | OPTIMIZATIONS, TNT | Optimizes TNT movement when using cannons by caching identical consecutive movement |
 | `tntPrimerMomentumRemoved` | `false` | CREATIVE, TNT | Removes random TNT momentum when primed |
 | `tntRandomRange` | `-1.0` | TNT | Sets the TNT explosion raycast random value (-1 for vanilla random) |
 | `totallyNoBlockUpdates` | `false` | EXPERIMENTAL, CREATIVE, VASTECH | Suppresses block neighbor, observer and comparator notifications |
 | `tpAcrossDimensions` | `true` | CREATIVE | Allows /tp to teleport players across dimensions |
 | `updateSuppressionCrashFix` | `false` | BUGFIX | Prevents StackOverflowError update suppressors from crashing the game |
 | `updateTabEveryGametick` | `false` | EXPERIMENTAL | Updates the /log HUD tab footer every gametick instead of every second |
+| `viewDistance` | `0` | CREATIVE | Changes the view distance of the integrated server (0 = use client setting, 2-32) |
 | `villagerInventoryDropFix` | `false` | BUGFIX | Villagers drop their inventory items when killed |
 | `villagerQueueLength` | `64` | EXPERIMENTAL | Sets the length of the villager door-check queue (default 64) |
 | `villagersRandomStart` | `false` | OPTIMIZATIONS | Delays the first door check of villagers instead of running instantly |
