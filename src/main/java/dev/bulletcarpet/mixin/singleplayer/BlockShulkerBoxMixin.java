@@ -39,7 +39,8 @@ public abstract class BlockShulkerBoxMixin {
     private void kisde$stackableEmptyShulker(ItemStack stack, NBTTagCompound compound,
                                              World worldIn, BlockPos pos, IBlockState state) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(worldIn)
-                && SingleplayerCarpetSettings.stackableEmptyShulkerBoxes
+                && (SingleplayerCarpetSettings.stackableEmptyShulkerBoxes
+                || SingleplayerCarpetSettings.stackableShulkersPlayerInventory)
                 && compound != null
                 && compound.hasKey("BlockEntityTag", 10)
                 && compound.getCompoundTag("BlockEntityTag").getSize() == 0) {

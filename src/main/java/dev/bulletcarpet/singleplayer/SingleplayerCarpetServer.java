@@ -99,6 +99,7 @@ public final class SingleplayerCarpetServer {
         } catch (IOException e) {
             LOGGER.error("Failed to load singleplayer carpet.conf from {}", confFile, e);
         }
+        SingleplayerCarpetSettings.applyInstantScheduling(SingleplayerCarpetSettings.instantScheduling);
         if (server.getCommandManager() instanceof CommandHandler) {
             CommandHandler handler = (CommandHandler) server.getCommandManager();
             handler.registerCommand(new CommandAutosave());

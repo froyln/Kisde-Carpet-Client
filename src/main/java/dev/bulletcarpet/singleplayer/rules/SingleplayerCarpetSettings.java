@@ -1,6 +1,7 @@
 package dev.bulletcarpet.singleplayer.rules;
 
 import dev.bulletcarpet.mixin.singleplayer.BlockPropertiesInvoker;
+import dev.bulletcarpet.mixin.singleplayer.WorldScheduleAccessor;
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
 import net.minecraft.block.BlockFalling;
 import net.minecraft.command.ICommandSender;
@@ -8,7 +9,9 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Bootstrap;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -642,8 +645,9 @@ public final class SingleplayerCarpetSettings {
     public static boolean huskSpawningInTemples = false;
 
     @CarpetRule(
-            desc = "Executes 0-delay scheduled block ticks immediately",
-            category = {CREATIVE}
+            desc = "Sets scheduledUpdatesAreImmediate to true on all worlds so repeaters, comparators, observers and similar components update instantly",
+            category = {CREATIVE},
+            validator = "validateInstantScheduling"
     )
     public static boolean instantScheduling = false;
 
@@ -1358,6 +1362,27 @@ public final class SingleplayerCarpetSettings {
     }
 
     @SuppressWarnings("unused")
+    private static boolean validateInstantScheduling(String value) {
+        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+            return false;
+        }
+        applyInstantScheduling(Boolean.parseBoolean(value));
+        return true;
+    }
+
+    public static void applyInstantScheduling(boolean immediate) {
+        MinecraftServer server = SingleplayerCarpetServer.getActiveServer();
+        if (server == null || server.worlds == null) {
+            return;
+        }
+        for (WorldServer world : server.worlds) {
+            if (world != null) {
+                ((WorldScheduleAccessor) world).kisde$setScheduledUpdatesAreImmediate(immediate);
+            }
+        }
+    }
+
+    @SuppressWarnings("unused")
     private static boolean validateFlyingMachineTransparent(String value) {
         if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
             return false;
@@ -1517,6 +1542,7 @@ public final class SingleplayerCarpetSettings {
             rule.resetToDefault();
         }
         BlockFalling.fallInstantly = false;
+        applyInstantScheduling(false);
         applyFlyingMachineTransparent(false);
         applySpongeRandom(false);
     }

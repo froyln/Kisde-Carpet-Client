@@ -111,23 +111,29 @@ public final class CarefulDropHelper {
 
     private static void insertIntoInventory(EntityPlayerMP player, ItemStack stack) {
         InventoryPlayer inventory = player.inventory;
-        while (!stack.isEmpty()) {
-            int slot = stack.isItemDamaged() ? -1 : inventory.storeItemStack(stack);
-            if (slot < 0) {
-                slot = inventory.getFirstEmptyStack();
+        Boolean prevStacking = SingleplayerMixinState.PLAYER_INVENTORY_STACKING.get();
+        SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.TRUE);
+        try {
+            while (!stack.isEmpty()) {
+                int slot = stack.isItemDamaged() ? -1 : inventory.storeItemStack(stack);
+                if (slot < 0) {
+                    slot = inventory.getFirstEmptyStack();
+                }
+                if (slot < 0) {
+                    break;
+                }
+                ItemStack current = inventory.getStackInSlot(slot);
+                int capacity = Math.min(stack.getMaxStackSize(), inventory.getInventoryStackLimit()) - current.getCount();
+                if (capacity <= 0) {
+                    break;
+                }
+                inventory.add(slot, stack.splitStack(Math.min(capacity, stack.getCount())));
             }
-            if (slot < 0) {
-                break;
-            }
-            ItemStack current = inventory.getStackInSlot(slot);
-            int capacity = Math.min(stack.getMaxStackSize(), inventory.getInventoryStackLimit()) - current.getCount();
-            if (capacity <= 0) {
-                break;
-            }
-            inventory.add(slot, stack.splitStack(Math.min(capacity, stack.getCount())));
+            inventory.markDirty();
+            player.inventoryContainer.detectAndSendChanges();
+        } finally {
+            SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(prevStacking);
         }
-        inventory.markDirty();
-        player.inventoryContainer.detectAndSendChanges();
     }
 
     public static void clear() {

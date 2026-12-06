@@ -1,5 +1,6 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
+import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.ClickType;
@@ -30,6 +31,11 @@ public abstract class ContainerCtrlQMixin {
     )
     private void kisde$ctrlQCraftingFix(int slotId, int dragType, ClickType clickTypeIn, EntityPlayer player,
                                         CallbackInfoReturnable<ItemStack> cir) {
+        if (player != null
+                && SingleplayerCarpetSettings.isActiveForWorld(player.world)
+                && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
+            SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.TRUE);
+        }
         if (clickTypeIn != ClickType.THROW
                 || dragType != 1
                 || slotId < 0
@@ -55,5 +61,14 @@ public abstract class ContainerCtrlQMixin {
         }
         this.detectAndSendChanges();
         cir.setReturnValue(ItemStack.EMPTY);
+    }
+
+    @Inject(
+            method = "slotClick(IILnet/minecraft/inventory/ClickType;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;",
+            at = @At("RETURN")
+    )
+    private void kisde$endContainerStacking(int slotId, int dragType, ClickType clickTypeIn, EntityPlayer player,
+                                            CallbackInfoReturnable<ItemStack> cir) {
+        SingleplayerMixinState.PLAYER_INVENTORY_STACKING.set(Boolean.FALSE);
     }
 }

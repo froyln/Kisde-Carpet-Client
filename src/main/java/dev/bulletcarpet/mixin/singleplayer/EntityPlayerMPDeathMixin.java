@@ -1,6 +1,7 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.fakeplayer.EntityPlayerMPFake;
+import dev.bulletcarpet.singleplayer.helpers.StatHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.monster.EntityCreeper;
@@ -24,6 +25,14 @@ public abstract class EntityPlayerMPDeathMixin {
                 && self instanceof EntityPlayerMPFake
                 && SingleplayerCarpetSettings.isActiveForServerWorld(self.world)) {
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "addStat(Lnet/minecraft/stats/StatBase;I)V", at = @At("TAIL"))
+    private void kisde$updateStatScoreboards(StatBase stat, int amount, CallbackInfo ci) {
+        EntityPlayerMP self = (EntityPlayerMP) (Object) this;
+        if (SingleplayerCarpetSettings.isActiveForServerWorld(self.world)) {
+            StatHelper.onPlayerStatAdded(self, stat, amount);
         }
     }
 
