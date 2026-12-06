@@ -42,7 +42,7 @@ class CarpetPlayer extends AbstractPlayerActor {
     @Override
     public int getItemInHand() {
         ItemStack is = this.player.getHeldItemMainhand();
-        return is == null ? 0 : Item.getIdFromItem(is.getItem());
+        return is == null || is.isEmpty() ? 0 : Item.getIdFromItem(is.getItem());
     }
 
     @Override
@@ -147,9 +147,8 @@ class CarpetPlayer extends AbstractPlayerActor {
 
     @Override
     public boolean hasPermission(String perm) {
-        int opLevel = SingleplayerCarpetServer.getActiveServer().getPlayerList().getOppedPlayers().getPermissionLevel(player.getGameProfile());
         int requiredOpLevel = CarpetWorldEdit.inst.getConfig().getPermissionLevel(perm);
-        return opLevel >= requiredOpLevel;
+        return this.player.canUseCommand(requiredOpLevel, "");
     }
 
     @Nullable

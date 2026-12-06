@@ -1,5 +1,6 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
+import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockSign;
@@ -18,7 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class BlockSignComparatorMixin {
     @Inject(method = "hasComparatorInputOverride(Lnet/minecraft/block/state/IBlockState;)Z", at = @At("HEAD"), cancellable = true)
     private void kisde$signHasComparator(IBlockState state, CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof BlockSign && SingleplayerCarpetSettings.signComparatorOutput) {
+        if ((Object) this instanceof BlockSign
+                && SingleplayerCarpetServer.getActiveServer() != null
+                && SingleplayerCarpetSettings.signComparatorOutput) {
             cir.setReturnValue(Boolean.TRUE);
         }
     }

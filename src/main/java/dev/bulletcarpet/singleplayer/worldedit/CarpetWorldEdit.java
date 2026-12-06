@@ -109,6 +109,10 @@ class CarpetWorldEdit {
         if (firstTick) {
             firstTick = false;
             WorldEdit.getInstance().getEventBus().post(new PlatformReadyEvent());
+            if (this.platform != null && !this.platform.isHookingEvents()) {
+                this.platform.registerCommands(WorldEdit.getInstance().getPlatformManager().getCommandManager().getDispatcher());
+                this.platform.registerGameHooks();
+            }
         }
     }
 
