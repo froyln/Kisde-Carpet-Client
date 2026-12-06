@@ -22,7 +22,7 @@ public abstract class EntityTNTPrimedMixin extends Entity {
 
     @Inject(
             method = "<init>(Lnet/minecraft/world/World;DDDLnet/minecraft/entity/EntityLivingBase;)V",
-            at = @At("TAIL")
+            at = @At("RETURN")
     )
     private void kisde$tntRules(World worldIn, double x, double y, double z,
                                 EntityLivingBase igniter, CallbackInfo ci) {
