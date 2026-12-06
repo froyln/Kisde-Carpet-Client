@@ -83,12 +83,7 @@ public abstract class WorldUpdatesMixin {
     private void kisde$dismountFix(Entity entity) {
         World self = (World) (Object) this;
         if (SingleplayerCarpetSettings.isActiveForServerWorld(self) && SingleplayerCarpetSettings.dismountFix) {
-            EntityRidingAccessor accessor = (EntityRidingAccessor) entity;
-            Entity mount = accessor.kisde$getRidingEntity();
-            if (mount != null) {
-                accessor.kisde$setRidingEntity(null);
-                ((EntityRidingAccessor) mount).kisde$removePassenger(entity);
-            }
+            SingleplayerMixinState.dismountRidingEntityBase(entity);
             return;
         }
         entity.dismountRidingEntity();

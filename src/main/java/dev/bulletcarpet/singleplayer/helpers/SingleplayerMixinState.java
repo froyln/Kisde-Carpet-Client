@@ -1,6 +1,7 @@
 package dev.bulletcarpet.singleplayer.helpers;
 
 import dev.bulletcarpet.mixin.singleplayer.EntityAITasksAccessor;
+import dev.bulletcarpet.mixin.singleplayer.EntityRidingAccessor;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAITasks;
@@ -64,6 +65,15 @@ public final class SingleplayerMixinState {
             }
         }
         return false;
+    }
+
+    public static void dismountRidingEntityBase(Entity entity) {
+        EntityRidingAccessor accessor = (EntityRidingAccessor) entity;
+        Entity mount = accessor.kisde$getRidingEntity();
+        if (mount != null) {
+            accessor.kisde$setRidingEntity(null);
+            ((EntityRidingAccessor) mount).kisde$removePassenger(entity);
+        }
     }
 
     public static void submitAsyncBeaconUpdate(final net.minecraft.world.World world, final BlockPos pos, final net.minecraft.block.Block block) {
