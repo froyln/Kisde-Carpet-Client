@@ -1,5 +1,6 @@
 package dev.bulletcarpet.singleplayer.commands;
 
+import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -101,10 +102,8 @@ public class CommandWaypoint extends CommandBase {
             if (wp == null) {
                 throw new CommandException("Unknown waypoint: " + args[1]);
             }
-            if (player.dimension != wp.dimension) {
-                player.changeDimension(wp.dimension);
-            }
-            player.connection.setPlayerLocation(wp.x, wp.y, wp.z, wp.yaw, wp.pitch);
+            SingleplayerMixinState.teleportPlayerToPosition(
+                    server, player, wp.dimension, wp.x, wp.y, wp.z, wp.yaw, wp.pitch);
             sender.sendMessage(new TextComponentString("Teleported to waypoint " + wp.name));
             return;
         }

@@ -1,5 +1,6 @@
 package dev.bulletcarpet.singleplayer.commands;
 
+import dev.bulletcarpet.singleplayer.helpers.MobcapHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -41,13 +42,13 @@ public class CommandSpawn extends CommandBase {
             throw new CommandException("/spawn is disabled (/carpet commandSpawn true)");
         }
         WorldServer world = (WorldServer) sender.getEntityWorld();
-        int chunks = Math.max(1, world.getChunkProvider().getLoadedChunkCount());
+        int chunks = MobcapHelper.countEligibleSpawningChunks(world);
         if (args.length == 0 || "mobcaps".equalsIgnoreCase(args[0])) {
             sender.sendMessage(new TextComponentString(String.format(
-                    "Mobcaps in dim %d (%d loaded chunks):", world.provider.getDimensionType().getId(), chunks)));
+                    "Mobcaps in dim %d (%d eligible spawning chunks):", world.provider.getDimensionType().getId(), chunks)));
             for (EnumCreatureType type : EnumCreatureType.values()) {
                 int count = world.countEntities(type.getCreatureClass());
-                int cap = type.getMaxNumberOfCreature() * chunks / 289;
+                int cap = MobcapHelper.getMobcap(type, chunks);
                 sender.sendMessage(new TextComponentString(String.format(
                         " - %s: %d / %d", type.name().toLowerCase(), count, cap)));
             }

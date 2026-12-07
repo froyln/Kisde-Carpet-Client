@@ -178,12 +178,23 @@ public final class SingleplayerMixinState {
     }
 
     public static void teleportPlayerAcrossDimensions(MinecraftServer server, EntityPlayerMP player, EntityPlayerMP target) {
-        double x = target.posX;
-        double y = target.posY;
-        double z = target.posZ;
+        teleportPlayerToPosition(server, player, target.dimension, target.posX, target.posY, target.posZ,
+                target.rotationYaw, target.rotationPitch);
+    }
+
+    public static void teleportPlayerToPosition(MinecraftServer server, EntityPlayerMP player,
+                                                int dimension, double x, double y, double z,
+                                                float yaw, float pitch) {
+        if (player.dimension == dimension) {
+            player.connection.setPlayerLocation(x, y, z, yaw, pitch);
+            return;
+        }
         WorldServer worldFrom = (WorldServer) player.world;
-        WorldServer worldTo = (WorldServer) target.world;
-        int dimension = worldTo.provider.getDimensionType().getId();
+        WorldServer worldTo = server.getWorld(dimension);
+        if (worldTo == null) {
+            player.connection.setPlayerLocation(x, y, z, yaw, pitch);
+            return;
+        }
         player.dimension = dimension;
 
         player.connection.sendPacket(new SPacketRespawn(
@@ -195,7 +206,7 @@ public final class SingleplayerMixinState {
         server.getPlayerList().updatePermissionLevel(player);
         worldFrom.removeEntityDangerously(player);
         player.isDead = false;
-        player.setLocationAndAngles(x, y, z, target.rotationYaw, target.rotationPitch);
+        player.setLocationAndAngles(x, y, z, yaw, pitch);
 
         worldFrom.updateEntityWithOptionalForce(player, false);
         worldTo.spawnEntity(player);

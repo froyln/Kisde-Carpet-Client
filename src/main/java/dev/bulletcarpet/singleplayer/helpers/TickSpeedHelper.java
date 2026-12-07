@@ -25,6 +25,7 @@ public final class TickSpeedHelper {
         }
         tickrate = rate;
         mspt = Math.max(1L, Math.round(1000.0D / rate));
+        CarpetClientConfigBridge.syncTickRate(tickrate);
     }
 
     public static boolean toggleFreeze() {

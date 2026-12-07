@@ -1,6 +1,7 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.mixin.singleplayer.SPacketPlayerListHeaderFooterAccessor;
+import dev.bulletcarpet.singleplayer.helpers.MobcapHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -51,11 +52,18 @@ public class CommandLog extends CommandBase {
             }
             if (active.contains("mobcaps")) {
                 WorldServer ws = player.getServerWorld();
-                int chunks = Math.max(1, ws.getChunkProvider().getLoadedChunkCount());
-                int hostile = ws.countEntities(EnumCreatureType.MONSTER.getCreatureClass());
-                int cap = EnumCreatureType.MONSTER.getMaxNumberOfCreature() * chunks / 289;
+                int chunks = MobcapHelper.countEligibleSpawningChunks(ws);
+                int ho = ws.countEntities(EnumCreatureType.MONSTER.getCreatureClass());
+                int hoCap = MobcapHelper.getMobcap(EnumCreatureType.MONSTER, chunks);
+                int pa = ws.countEntities(EnumCreatureType.CREATURE.getCreatureClass());
+                int paCap = MobcapHelper.getMobcap(EnumCreatureType.CREATURE, chunks);
+                int am = ws.countEntities(EnumCreatureType.AMBIENT.getCreatureClass());
+                int amCap = MobcapHelper.getMobcap(EnumCreatureType.AMBIENT, chunks);
+                int wa = ws.countEntities(EnumCreatureType.WATER_CREATURE.getCreatureClass());
+                int waCap = MobcapHelper.getMobcap(EnumCreatureType.WATER_CREATURE, chunks);
                 if (footer.length() > 0) footer.append("\n");
-                footer.append(String.format("Mobcap (hostile): %d/%d", hostile, cap));
+                footer.append(String.format("HO: %d/%d  PA: %d/%d  AM: %d/%d  WA: %d/%d",
+                        ho, hoCap, pa, paCap, am, amCap, wa, waCap));
             }
             sendTabFooter(player, footer.toString());
         }

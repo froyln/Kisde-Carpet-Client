@@ -3,6 +3,7 @@ package dev.bulletcarpet.singleplayer.rules;
 import dev.bulletcarpet.mixin.singleplayer.BlockPropertiesInvoker;
 import dev.bulletcarpet.mixin.singleplayer.WorldScheduleAccessor;
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
+import dev.bulletcarpet.singleplayer.helpers.CarpetClientConfigBridge;
 import net.minecraft.block.BlockFalling;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
@@ -1505,7 +1506,11 @@ public final class SingleplayerCarpetSettings {
 
     public static boolean set(String name, String value) {
         ParsedRule rule = getRule(name);
-        return rule != null && rule.set(value);
+        boolean ok = rule != null && rule.set(value);
+        if (ok) {
+            CarpetClientConfigBridge.syncAll();
+        }
+        return ok;
     }
 
     public static boolean setDefault(String name, String value) throws IOException {
@@ -1516,6 +1521,7 @@ public final class SingleplayerCarpetSettings {
         if (rule == null || !rule.set(value)) {
             return false;
         }
+        CarpetClientConfigBridge.syncAll();
         if (activeConfFile != null) {
             CarpetConfigFile.writeRule(activeConfFile, rule.name, rule.getAsString());
         }
@@ -1531,6 +1537,7 @@ public final class SingleplayerCarpetSettings {
             return false;
         }
         rule.resetToDefault();
+        CarpetClientConfigBridge.syncAll();
         if (activeConfFile != null) {
             CarpetConfigFile.writeRule(activeConfFile, rule.name, null);
         }
@@ -1545,6 +1552,7 @@ public final class SingleplayerCarpetSettings {
         applyInstantScheduling(false);
         applyFlyingMachineTransparent(false);
         applySpongeRandom(false);
+        CarpetClientConfigBridge.resetDefaults();
     }
 
     public static void loadFromConf(Path confFile) throws IOException {
@@ -1562,6 +1570,7 @@ public final class SingleplayerCarpetSettings {
                 rule.set(entry.getValue());
             }
         }
+        CarpetClientConfigBridge.syncAll();
     }
 
     public static void resetAndClear() {

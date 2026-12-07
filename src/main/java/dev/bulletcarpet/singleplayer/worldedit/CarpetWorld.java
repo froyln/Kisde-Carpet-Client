@@ -234,65 +234,31 @@ class CarpetWorld extends AbstractWorld {
                     return false;
                 }
                 ChunkProviderServer chunkServer = (ChunkProviderServer) provider;
-                /*
-                Field u;
-                try {
-                    u = ChunkProviderServer.class.getDeclaredField("field_73248_b"); // chunksToUnload
-                } catch(NoSuchFieldException e) {
-                    u = ChunkProviderServer.class.getDeclaredField("chunksToUnload");
-                }
-                u.setAccessible(true);
-                */
-                Set<Long> unloadQueue = ((dev.bulletcarpet.mixin.singleplayer.ChunkProviderServerAccessor) chunkServer).kisde$getDroppedChunks();
-                /*
-                Field m;
-                try {
-                    m = ChunkProviderServer.class.getDeclaredField("field_73244_f"); // loadedChunkHashMap
-                } catch(NoSuchFieldException e) {
-                    m = ChunkProviderServer.class.getDeclaredField("loadedChunkHashMap");
-                }
-                m.setAccessible(true);
-                */
-                Long2ObjectMap<Chunk> loadedMap = ((dev.bulletcarpet.mixin.singleplayer.ChunkProviderServerAccessor) chunkServer).kisde$getLoadedChunks();
-                /*
-                Field lc;
-                try {
-                    lc = ChunkProviderServer.class.getDeclaredField("field_73245_g"); // loadedChunkHashMap
-                } catch(NoSuchFieldException e) {
-                    lc = ChunkProviderServer.class.getDeclaredField("loadedChunks");
-                }
-                lc.setAccessible(true);
-                @SuppressWarnings("unchecked") List<Chunk> loaded = (List<Chunk>) lc.get(chunkServer);
-                */
-                /*
-                Field p;
-                try {
-                    p = ChunkProviderServer.class.getDeclaredField("field_73246_d"); // currentChunkProvider
-                } catch(NoSuchFieldException e) {
-                    p = ChunkProviderServer.class.getDeclaredField("currentChunkProvider");
-                }
-                p.setAccessible(true);
-                */
-                //IChunkGenerator chunkProvider = chunkServer.chunkGenerator;
+                dev.bulletcarpet.mixin.singleplayer.ChunkProviderServerAccessor accessor =
+                        (dev.bulletcarpet.mixin.singleplayer.ChunkProviderServerAccessor) chunkServer;
+                Set<Long> unloadQueue = accessor.kisde$getDroppedChunks();
+                Long2ObjectMap<Chunk> loadedMap = accessor.kisde$getLoadedChunks();
+                net.minecraft.world.gen.IChunkGenerator chunkGenerator = accessor.kisde$getChunkGenerator();
 
                 for (Vector2D coord : chunks) {
-                    long pos = ChunkPos.asLong(coord.getBlockX(), coord.getBlockZ());
+                    int cx = coord.getBlockX();
+                    int cz = coord.getBlockZ();
+                    long pos = ChunkPos.asLong(cx, cz);
                     Chunk mcChunk;
-                    if (chunkServer.chunkExists(coord.getBlockX(), coord.getBlockZ())) {
-                        mcChunk = chunkServer.loadChunk(coord.getBlockX(), coord.getBlockZ());
-                        mcChunk.onUnload();
+                    if (chunkServer.chunkExists(cx, cz)) {
+                        mcChunk = chunkServer.loadChunk(cx, cz);
+                        if (mcChunk != null) {
+                            mcChunk.onUnload();
+                        }
                     }
                     unloadQueue.remove(pos);
                     loadedMap.remove(pos);
-                    mcChunk = chunkServer.provideChunk(coord.getBlockX(), coord.getBlockZ());
+                    mcChunk = chunkGenerator.generateChunk(cx, cz);
                     loadedMap.put(pos, mcChunk);
-                    //loaded.add(mcChunk);
-                    /*
                     if (mcChunk != null) {
-                        mcChunk.onChunkLoad();
-                        mcChunk.populateChunk(chunkProvider, chunkProvider, coord.getBlockX(), coord.getBlockZ());
+                        mcChunk.onLoad();
+                        mcChunk.populate(chunkServer, chunkGenerator);
                     }
-                    */
                 }
             } catch (Throwable t) {
                 logger.log(Level.WARNING, "Failed to generate chunk", t);

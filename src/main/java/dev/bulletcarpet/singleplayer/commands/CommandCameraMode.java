@@ -1,5 +1,6 @@
 package dev.bulletcarpet.singleplayer.commands;
 
+import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -61,10 +62,7 @@ public class CommandCameraMode extends CommandBase {
 
     @Override
     public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
-        if (SingleplayerCarpetSettings.commandCameramode) {
-            return true;
-        }
-        return isSpectatorShortcut ? SingleplayerCarpetSettings.commandGMC : SingleplayerCarpetSettings.commandGMS;
+        return SingleplayerCarpetSettings.commandCameramode;
     }
 
     @Override
@@ -89,10 +87,8 @@ public class CommandCameraMode extends CommandBase {
             player.fallDistance = 0.0F;
             SavedLocation saved = SAVED.remove(player.getUniqueID());
             if (saved != null && SingleplayerCarpetSettings.cameraModeRestoreLocation) {
-                if (player.dimension != saved.dimension) {
-                    player.changeDimension(saved.dimension);
-                }
-                player.connection.setPlayerLocation(saved.x, saved.y, saved.z, saved.yaw, saved.pitch);
+                SingleplayerMixinState.teleportPlayerToPosition(
+                        server, player, saved.dimension, saved.x, saved.y, saved.z, saved.yaw, saved.pitch);
             }
         }
     }
