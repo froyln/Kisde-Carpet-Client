@@ -137,6 +137,7 @@
     "singleplayer.MapGenNetherBridgeMixin",
     "singleplayer.MapGenEndCityMixin",
     "singleplayer.BlockDropperMixin",
-    "singleplayer.InventoryPlayerMixin"
+    "singleplayer.InventoryPlayerMixin",
+    "singleplayer.SPacketPlayerListHeaderFooterAccessor"
   ]
 }

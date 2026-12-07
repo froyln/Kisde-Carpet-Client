@@ -1,5 +1,6 @@
 package dev.bulletcarpet.singleplayer.commands;
 
+import dev.bulletcarpet.mixin.singleplayer.SPacketPlayerListHeaderFooterAccessor;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -13,7 +14,6 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.WorldServer;
 
 import javax.annotation.Nullable;
-import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -63,16 +63,9 @@ public class CommandLog extends CommandBase {
 
     private static void sendTabFooter(EntityPlayerMP player, String text) {
         SPacketPlayerListHeaderFooter packet = new SPacketPlayerListHeaderFooter();
-        try {
-            for (Field f : SPacketPlayerListHeaderFooter.class.getDeclaredFields()) {
-                f.setAccessible(true);
-                if (f.get(packet) == null) {
-                    f.set(packet, new TextComponentString(text.isEmpty() ? "" : text));
-                }
-            }
-        } catch (IllegalAccessException ignored) {
-            return;
-        }
+        SPacketPlayerListHeaderFooterAccessor accessor = (SPacketPlayerListHeaderFooterAccessor) packet;
+        accessor.kisde$setHeader(new TextComponentString(""));
+        accessor.kisde$setFooter(new TextComponentString(text == null ? "" : text));
         player.connection.sendPacket(packet);
     }
 
@@ -120,6 +113,10 @@ public class CommandLog extends CommandBase {
         Set<String> set = SUBS.computeIfAbsent(player.getUniqueID(), k -> new HashSet<>());
         if (set.contains(name)) {
             set.remove(name);
+            if (set.isEmpty()) {
+                SUBS.remove(player.getUniqueID());
+                sendTabFooter(player, "");
+            }
             sender.sendMessage(new TextComponentString("Unsubscribed from " + name));
         } else {
             set.add(name);
