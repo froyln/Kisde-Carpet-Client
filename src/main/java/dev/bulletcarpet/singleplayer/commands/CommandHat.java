@@ -5,6 +5,7 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
@@ -42,6 +43,9 @@ public class CommandHat extends CommandBase {
         EntityPlayerMP player = getCommandSenderAsPlayer(sender);
         ItemStack held = player.getHeldItemMainhand();
         ItemStack oldHat = player.getItemStackFromSlot(EntityEquipmentSlot.HEAD);
+        if (!player.capabilities.isCreativeMode && EnchantmentHelper.hasBindingCurse(oldHat)) {
+            throw new CommandException("Cannot remove a binding cursed item");
+        }
         ItemStack hat = held.copy();
         hat.setCount(1);
         if (!player.capabilities.isCreativeMode) {

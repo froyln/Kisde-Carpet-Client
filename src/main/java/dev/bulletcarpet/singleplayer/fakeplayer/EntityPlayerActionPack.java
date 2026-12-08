@@ -11,6 +11,8 @@ import net.minecraft.block.BlockStructure;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
@@ -105,20 +107,30 @@ public class EntityPlayerActionPack
     }
 
     public void fromString(String s){
+        if (s == null || s.isEmpty()) {
+            return;
+        }
         String[] list = s.split(":");
-        doesAttack = list[0].equals("t");
-        attackInterval = Integer.valueOf(list[1]);
-        attackCooldown = Integer.valueOf(list[2]);
-        doesUse = list[3].equals("t");
-        useInterval = Integer.valueOf(list[4]);
-        useCooldown = Integer.valueOf(list[5]);
-        doesJump = list[6].equals("t");
-        jumpInterval = Integer.valueOf(list[7]);
-        jumpCooldown = Integer.valueOf(list[8]);
-        sneaking = list[9].equals("t");
-        sprinting = list[10].equals("t");
-        forward = Float.valueOf(list[11]);
-        strafing = Float.valueOf(list[12]);
+        if (list.length < 13) {
+            return;
+        }
+        try {
+            doesAttack = list[0].equals("t");
+            attackInterval = Math.max(1, Integer.valueOf(list[1]));
+            attackCooldown = Math.max(1, Integer.valueOf(list[2]));
+            doesUse = list[3].equals("t");
+            useInterval = Math.max(1, Integer.valueOf(list[4]));
+            useCooldown = Math.max(1, Integer.valueOf(list[5]));
+            doesJump = list[6].equals("t");
+            jumpInterval = Math.max(1, Integer.valueOf(list[7]));
+            jumpCooldown = Math.max(1, Integer.valueOf(list[8]));
+            sneaking = list[9].equals("t");
+            sprinting = list[10].equals("t");
+            forward = Float.valueOf(list[11]);
+            strafing = Float.valueOf(list[12]);
+        } catch (NumberFormatException ignored) {
+            stop();
+        }
     }
 
     public EntityPlayerActionPack setAttack(int interval, int offset)
@@ -286,8 +298,11 @@ public class EntityPlayerActionPack
     {
         List<Entity> entities = player.world.getEntitiesInAABBexcluding(
                 player,
-                player.getEntityBoundingBox().expand(3.0D, 1.0D, 3.0D),
-                other -> !(other instanceof EntityPlayer)
+                player.getEntityBoundingBox().grow(3.0D, 1.0D, 3.0D),
+                other -> !other.isDead
+                        && !(other instanceof EntityPlayer)
+                        && !(other instanceof EntityItem)
+                        && !(other instanceof EntityXPOrb)
         );
         if (entities.size() == 0)
         {
@@ -315,9 +330,9 @@ public class EntityPlayerActionPack
     {
         if (doesJump)
         {
-            if (--jumpCooldown==0)
+            if (--jumpCooldown <= 0)
             {
-                jumpCooldown = jumpInterval;
+                jumpCooldown = Math.max(1, jumpInterval);
                 //jumpOnce();
                 player.setJumping(true);
             }
@@ -329,16 +344,16 @@ public class EntityPlayerActionPack
 
         boolean used = false;
 
-        if (doesUse && (--useCooldown)==0)
+        if (doesUse && (--useCooldown) <= 0)
         {
-            useCooldown = useInterval;
+            useCooldown = Math.max(1, useInterval);
             used  = useOnce();
         }
         if (doesAttack)
         {
-            if ((--attackCooldown) == 0)
+            if ((--attackCooldown) <= 0)
             {
-                attackCooldown = attackInterval;
+                attackCooldown = Math.max(1, attackInterval);
                 if (!(used)) attackOnce();
             }
             else

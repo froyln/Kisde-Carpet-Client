@@ -1,5 +1,6 @@
 package dev.bulletcarpet.singleplayer.commands;
 
+import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -46,7 +47,17 @@ public class CommandMore extends CommandBase {
         if (held.isEmpty()) {
             throw new CommandException("You are not holding an item");
         }
-        held.setCount(held.getMaxStackSize());
+        boolean stacking = SingleplayerCarpetSettings.stackableShulkersPlayerInventory;
+        if (stacking) {
+            SingleplayerMixinState.beginPlayerInventoryStacking();
+        }
+        try {
+            held.setCount(held.getMaxStackSize());
+        } finally {
+            if (stacking) {
+                SingleplayerMixinState.endPlayerInventoryStacking();
+            }
+        }
         player.inventoryContainer.detectAndSendChanges();
     }
 }
