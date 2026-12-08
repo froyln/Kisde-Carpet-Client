@@ -4,7 +4,9 @@ import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
+import net.minecraft.network.play.server.SPacketChunkData;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.WorldServer;
@@ -45,6 +47,10 @@ public class CommandRepopulate extends CommandBase {
         chunk.populate(world.getChunkProvider(),
                 ((dev.bulletcarpet.mixin.singleplayer.ChunkProviderServerAccessor) world.getChunkProvider()).kisde$getChunkGenerator());
         chunk.markDirty();
+        PlayerChunkMapEntry entry = world.getPlayerChunkMap().getEntry(cx, cz);
+        if (entry != null) {
+            entry.sendPacket(new SPacketChunkData(chunk, 65535));
+        }
         sender.sendMessage(new TextComponentString(String.format("Repopulated chunk (%d, %d).", cx, cz)));
     }
 }

@@ -9,6 +9,7 @@ import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.EnumSkyBlock;
@@ -62,10 +63,15 @@ public class CommandBlockInfo extends CommandBase {
         sender.sendMessage(new TextComponentString(String.format(
                 " - Light: sky=%d, block=%d | Redstone power=%d | Hardness=%.2f | Opacity=%d",
                 skyLight, blockLight, power, state.getBlockHardness(world, pos), state.getLightOpacity())));
+        String teName = "none";
+        if (te != null) {
+            ResourceLocation teKey = TileEntity.getKey(te.getClass());
+            teName = teKey != null ? teKey.toString() : te.getClass().getSimpleName();
+        }
         sender.sendMessage(new TextComponentString(String.format(
                 " - Material: solid=%s, opaque=%s, fullCube=%s | TileEntity=%s",
                 state.getMaterial().isSolid(), state.isOpaqueCube(), state.isFullCube(),
-                te != null ? te.getClass().getSimpleName() : "none")));
+                teName)));
     }
 
     @Override

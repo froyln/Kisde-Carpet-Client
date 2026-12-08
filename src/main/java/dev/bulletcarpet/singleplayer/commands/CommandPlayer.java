@@ -346,7 +346,7 @@ public class CommandPlayer extends net.minecraft.command.CommandBase
             //currently for all, needs to be restricted for Fake plaeyrs
             return getListOfStringsMatchingLastWord(args, "once","continuous","interval");
         }
-        if (args.length == 4 && (args[1].equalsIgnoreCase("interval")))
+        if (args.length == 4 && (args[2].equalsIgnoreCase("interval")))
         {
             //currently for all, needs to be restricted for Fake plaeyrs
             return getListOfStringsMatchingLastWord(args, "20");

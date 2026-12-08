@@ -40,7 +40,7 @@ public abstract class EntityLivingBaseCollisionMixin {
 
     @Redirect(
             method = "collideWithNearbyEntities()V",
-            at = @At(value = "INVOKE", target = "Ljava/util/List;size()I", ordinal = 2)
+            at = @At(value = "INVOKE", target = "Ljava/util/List;size()I", ordinal = 2, remap = false)
     )
     private int kisde$maxEntityCollisions(List<?> list) {
         Entity self = (Entity) (Object) this;

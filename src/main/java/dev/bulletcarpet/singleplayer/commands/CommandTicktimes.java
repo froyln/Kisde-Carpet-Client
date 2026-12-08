@@ -1,5 +1,6 @@
 package dev.bulletcarpet.singleplayer.commands;
 
+import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -44,7 +45,7 @@ public class CommandTicktimes extends CommandBase {
         }
         double avgMspt = (sum / (double) Math.max(1, times.length)) * 1.0E-6D;
         double maxMspt = max * 1.0E-6D;
-        double tps = Math.min(20.0D, 1000.0D / Math.max(1.0D, avgMspt));
+        double tps = Math.min(TickSpeedHelper.tickrate, 1000.0D / Math.max(1.0D, avgMspt));
         sender.sendMessage(new TextComponentString(String.format(
                 "Server Tick Times (last %d ticks): avg=%.2f mspt, max=%.2f mspt, TPS=%.2f",
                 times.length, avgMspt, maxMspt, tps)));

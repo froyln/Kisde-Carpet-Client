@@ -1,6 +1,7 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.helpers.CarefulDropHelper;
+import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.DamageSource;
@@ -15,14 +16,28 @@ public abstract class EntityLivingBaseCarefulDropMixin {
     @Unique
     private Entity kisde$previousDropper;
 
+    @Unique
+    private boolean kisde$carefulDropActive;
+
     @Inject(method = "onDeath(Lnet/minecraft/util/DamageSource;)V", at = @At("HEAD"))
     private void kisde$beginCarefulDrop(DamageSource cause, CallbackInfo ci) {
-        this.kisde$previousDropper = CarefulDropHelper.begin(cause != null ? cause.getTrueSource() : null);
+        Entity self = (Entity) (Object) this;
+        if (SingleplayerCarpetSettings.isActiveForServerWorld(self.world)
+                && SingleplayerCarpetSettings.carefulDrop) {
+            this.kisde$carefulDropActive = true;
+            this.kisde$previousDropper = CarefulDropHelper.begin(cause != null ? cause.getTrueSource() : null);
+        } else {
+            this.kisde$carefulDropActive = false;
+            this.kisde$previousDropper = null;
+        }
     }
 
     @Inject(method = "onDeath(Lnet/minecraft/util/DamageSource;)V", at = @At("RETURN"))
     private void kisde$endCarefulDrop(DamageSource cause, CallbackInfo ci) {
-        CarefulDropHelper.end(this.kisde$previousDropper);
-        this.kisde$previousDropper = null;
+        if (this.kisde$carefulDropActive) {
+            CarefulDropHelper.end(this.kisde$previousDropper);
+            this.kisde$previousDropper = null;
+            this.kisde$carefulDropActive = false;
+        }
     }
 }

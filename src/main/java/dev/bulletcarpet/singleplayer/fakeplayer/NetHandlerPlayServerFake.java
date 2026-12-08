@@ -21,6 +21,11 @@ public class NetHandlerPlayServerFake extends NetHandlerPlayServer
     public void disconnect(net.minecraft.util.text.ITextComponent reason)
     {
         EntityPlayerMP owner = player;
+        if (PlayerControlHelper.stop(owner, true)) {
+            owner.connection.disconnect(reason);
+        } else if (owner instanceof EntityPlayerMPFake) {
+            ((EntityPlayerMPFake) owner).despawn();
+        }
     }
 
     public void disconnect(String reason)

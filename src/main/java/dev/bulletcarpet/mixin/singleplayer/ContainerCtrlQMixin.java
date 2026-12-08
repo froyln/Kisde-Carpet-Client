@@ -31,15 +31,18 @@ public abstract class ContainerCtrlQMixin {
     )
     private void kisde$ctrlQCraftingFix(int slotId, int dragType, ClickType clickTypeIn, EntityPlayer player,
                                         CallbackInfoReturnable<ItemStack> cir) {
+        boolean stackingStarted = false;
         if (player != null
                 && SingleplayerCarpetSettings.isActiveForWorld(player.world)
                 && SingleplayerCarpetSettings.stackableShulkersPlayerInventory) {
             SingleplayerMixinState.beginPlayerInventoryStacking();
+            stackingStarted = true;
         }
         if (clickTypeIn != ClickType.THROW
                 || dragType != 1
                 || slotId < 0
                 || slotId >= this.inventorySlots.size()
+                || player == null
                 || !SingleplayerCarpetSettings.isActiveForServerWorld(player.world)
                 || !SingleplayerCarpetSettings.ctrlQCraftingFix) {
             return;
@@ -48,18 +51,24 @@ public abstract class ContainerCtrlQMixin {
         if (!(slot instanceof SlotCrafting) || !slot.getHasStack() || !slot.canTakeStack(player)) {
             return;
         }
-        ItemStack reference = slot.getStack().copy();
-        int safety = 0;
-        while (slot.getHasStack() && safety++ < 64) {
-            ItemStack current = slot.getStack();
-            if (!ItemStack.areItemsEqual(reference, current) || !ItemStack.areItemStackTagsEqual(reference, current)) {
-                break;
+        try {
+            ItemStack reference = slot.getStack().copy();
+            int safety = 0;
+            while (slot.getHasStack() && safety++ < 64) {
+                ItemStack current = slot.getStack();
+                if (!ItemStack.areItemsEqual(reference, current) || !ItemStack.areItemStackTagsEqual(reference, current)) {
+                    break;
+                }
+                ItemStack taken = slot.decrStackSize(current.getCount());
+                slot.onTake(player, taken);
+                player.dropItem(taken, true);
             }
-            ItemStack taken = slot.decrStackSize(current.getCount());
-            slot.onTake(player, taken);
-            player.dropItem(taken, true);
+            this.detectAndSendChanges();
+        } finally {
+            if (stackingStarted) {
+                SingleplayerMixinState.endPlayerInventoryStacking();
+            }
         }
-        this.detectAndSendChanges();
         cir.setReturnValue(ItemStack.EMPTY);
     }
 

@@ -27,7 +27,7 @@ public abstract class ExplosionMixin {
 
     @Redirect(
             method = "doExplosionA()V",
-            at = @At(value = "INVOKE", target = "Ljava/util/Random;nextFloat()F")
+            at = @At(value = "INVOKE", target = "Ljava/util/Random;nextFloat()F", remap = false)
     )
     private float kisde$tntRandomRange(Random rand) {
         if (SingleplayerCarpetSettings.isActiveForWorld(this.world)

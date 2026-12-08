@@ -5,8 +5,11 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 
@@ -44,9 +47,16 @@ public class CommandEntityInfo extends CommandBase {
         if (entity == null) {
             throw new CommandException("No target entity found");
         }
+        String entityType;
+        if (entity instanceof EntityPlayer) {
+            entityType = "minecraft:player";
+        } else {
+            ResourceLocation key = EntityList.getKey(entity);
+            entityType = key != null ? key.toString() : entity.getClass().getSimpleName();
+        }
         sender.sendMessage(new TextComponentString(String.format(
                 "Entity: %s (%s, id=%d, dim=%d)",
-                entity.getName(), entity.getClass().getSimpleName(), entity.getEntityId(), entity.dimension)));
+                entity.getName(), entityType, entity.getEntityId(), entity.dimension)));
         sender.sendMessage(new TextComponentString(String.format(
                 " - Pos: (%.3f, %.3f, %.3f) | Motion: (%.4f, %.4f, %.4f) | Yaw/Pitch: %.1f/%.1f",
                 entity.posX, entity.posY, entity.posZ,

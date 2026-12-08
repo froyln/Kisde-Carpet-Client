@@ -1,12 +1,16 @@
 package dev.bulletcarpet.singleplayer.commands;
 
+import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.WorldServer;
 
@@ -46,7 +50,7 @@ public class CommandProfile extends CommandBase {
         long sum = 0L;
         for (long t : times) sum += t;
         double avgMspt = (sum / (double) Math.max(1, times.length)) * 1.0E-6D;
-        double tps = Math.min(20.0D, 1000.0D / Math.max(1.0D, avgMspt));
+        double tps = Math.min(TickSpeedHelper.tickrate, 1000.0D / Math.max(1.0D, avgMspt));
         sender.sendMessage(new TextComponentString(String.format(
                 "Profile summary: %.2f mspt (%.2f TPS)", avgMspt, tps)));
 
@@ -55,11 +59,18 @@ public class CommandProfile extends CommandBase {
         for (WorldServer ws : server.worlds) {
             if (ws == null) continue;
             for (Entity e : ws.loadedEntityList) {
-                String k = e.getClass().getSimpleName();
+                String k;
+                if (e instanceof EntityPlayer) {
+                    k = "player";
+                } else {
+                    ResourceLocation key = EntityList.getKey(e);
+                    k = key != null ? key.getPath() : e.getName();
+                }
                 entityCounts.put(k, entityCounts.getOrDefault(k, 0) + 1);
             }
             for (TileEntity te : ws.loadedTileEntityList) {
-                String k = te.getClass().getSimpleName();
+                ResourceLocation key = TileEntity.getKey(te.getClass());
+                String k = key != null ? key.getPath() : te.getClass().getSimpleName();
                 teCounts.put(k, teCounts.getOrDefault(k, 0) + 1);
             }
         }
