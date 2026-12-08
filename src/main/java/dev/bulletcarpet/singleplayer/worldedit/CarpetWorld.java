@@ -228,7 +228,6 @@ class CarpetWorld extends AbstractWorld {
                 }
             }
             try {
-                Set<Vector2D> chunks = region.getChunks();
                 IChunkProvider provider = getWorld().getChunkProvider();
                 if (!(provider instanceof ChunkProviderServer)) {
                     return false;
@@ -240,25 +239,23 @@ class CarpetWorld extends AbstractWorld {
                 Long2ObjectMap<Chunk> loadedMap = accessor.kisde$getLoadedChunks();
                 net.minecraft.world.gen.IChunkGenerator chunkGenerator = accessor.kisde$getChunkGenerator();
 
-                for (Vector2D coord : chunks) {
-                    int cx = coord.getBlockX();
-                    int cz = coord.getBlockZ();
-                    long pos = ChunkPos.asLong(cx, cz);
-                    Chunk mcChunk;
-                    if (chunkServer.chunkExists(cx, cz)) {
-                        mcChunk = chunkServer.loadChunk(cx, cz);
-                        if (mcChunk != null) {
-                            mcChunk.onUnload();
-                        }
-                    }
-                    unloadQueue.remove(pos);
-                    loadedMap.remove(pos);
-                    mcChunk = chunkGenerator.generateChunk(cx, cz);
-                    loadedMap.put(pos, mcChunk);
+                int cx = chunk.getBlockX();
+                int cz = chunk.getBlockZ();
+                long pos = ChunkPos.asLong(cx, cz);
+                Chunk mcChunk;
+                if (chunkServer.chunkExists(cx, cz)) {
+                    mcChunk = chunkServer.loadChunk(cx, cz);
                     if (mcChunk != null) {
-                        mcChunk.onLoad();
-                        mcChunk.populate(chunkServer, chunkGenerator);
+                        mcChunk.onUnload();
                     }
+                }
+                unloadQueue.remove(pos);
+                loadedMap.remove(pos);
+                mcChunk = chunkGenerator.generateChunk(cx, cz);
+                loadedMap.put(pos, mcChunk);
+                if (mcChunk != null) {
+                    mcChunk.onLoad();
+                    mcChunk.populate(chunkServer, chunkGenerator);
                 }
             } catch (Throwable t) {
                 logger.log(Level.WARNING, "Failed to generate chunk", t);
