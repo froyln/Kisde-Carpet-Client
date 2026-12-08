@@ -62,10 +62,12 @@ public final class SingleplayerMixinState {
     public static final double[] TNT_MOVE_CACHE = new double[12];
     public static final boolean[] TNT_MOVE_BOOL_CACHE = new boolean[2];
     public static int tntMoveCacheTime = -1;
+    public static int tntMoveCacheDim = Integer.MIN_VALUE;
 
     public static final double[] FALLING_MOVE_CACHE = new double[12];
     public static final boolean[] FALLING_MOVE_BOOL_CACHE = new boolean[2];
     public static int fallingMoveCacheTime = -1;
+    public static int fallingMoveCacheDim = Integer.MIN_VALUE;
 
     public static final java.util.Random END_RNG_RANDOM = new java.util.Random();
 

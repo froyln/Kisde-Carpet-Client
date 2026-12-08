@@ -54,9 +54,9 @@ public abstract class EntityTNTPrimedMixin extends Entity {
             this.motionX = 0.0D;
             this.motionZ = 0.0D;
         } else if (SingleplayerCarpetSettings.hardcodeTNTangle >= 0.0D) {
-            double rad = Math.toRadians(SingleplayerCarpetSettings.hardcodeTNTangle);
-            this.motionX = -Math.sin(rad) * 0.02D;
-            this.motionZ = -Math.cos(rad) * 0.02D;
+            float rad = (float) SingleplayerCarpetSettings.hardcodeTNTangle;
+            this.motionX = (double) (-((float) Math.sin(rad)) * 0.02F);
+            this.motionZ = (double) (-((float) Math.cos(rad)) * 0.02F);
         } else if (SingleplayerCarpetSettings.TNTAdjustableRandomAngle) {
             double rad = Math.random() * Math.PI * 2.0D;
             this.motionX = -Math.sin(rad) * 0.02D;
@@ -79,6 +79,7 @@ public abstract class EntityTNTPrimedMixin extends Entity {
         double[] c = SingleplayerMixinState.TNT_MOVE_CACHE;
         boolean[] cb = SingleplayerMixinState.TNT_MOVE_BOOL_CACHE;
         if (SingleplayerMixinState.tntMoveCacheTime == tick
+                && SingleplayerMixinState.tntMoveCacheDim == this.dimension
                 && c[0] == this.posX && c[1] == this.posY && c[2] == this.posZ
                 && c[3] == this.motionX && c[4] == this.motionY && c[5] == this.motionZ) {
             this.setPosition(c[6], c[7], c[8]);
@@ -96,6 +97,7 @@ public abstract class EntityTNTPrimedMixin extends Entity {
         c[4] = this.motionY;
         c[5] = this.motionZ;
         SingleplayerMixinState.tntMoveCacheTime = tick;
+        SingleplayerMixinState.tntMoveCacheDim = this.dimension;
         this.move(type, x, y, z);
         if (!this.isDead) {
             c[6] = this.posX;

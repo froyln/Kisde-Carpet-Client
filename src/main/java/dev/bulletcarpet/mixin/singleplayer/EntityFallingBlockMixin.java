@@ -40,6 +40,7 @@ public abstract class EntityFallingBlockMixin extends Entity {
         double[] c = SingleplayerMixinState.FALLING_MOVE_CACHE;
         boolean[] cb = SingleplayerMixinState.FALLING_MOVE_BOOL_CACHE;
         if (SingleplayerMixinState.fallingMoveCacheTime == tick
+                && SingleplayerMixinState.fallingMoveCacheDim == this.dimension
                 && c[0] == this.posX && c[1] == this.posY && c[2] == this.posZ
                 && c[3] == this.motionX && c[4] == this.motionY && c[5] == this.motionZ) {
             this.setPosition(c[6], c[7], c[8]);
@@ -57,6 +58,7 @@ public abstract class EntityFallingBlockMixin extends Entity {
         c[4] = this.motionY;
         c[5] = this.motionZ;
         SingleplayerMixinState.fallingMoveCacheTime = tick;
+        SingleplayerMixinState.fallingMoveCacheDim = this.dimension;
         this.move(type, x, y, z);
         if (!this.isDead) {
             c[6] = this.posX;

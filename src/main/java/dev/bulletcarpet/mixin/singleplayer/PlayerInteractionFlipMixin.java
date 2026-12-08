@@ -29,7 +29,7 @@ public abstract class PlayerInteractionFlipMixin {
             return;
         }
         IBlockState state = worldIn.getBlockState(pos);
-        if (BlockRotatorHelper.flipBlockWithCactus(worldIn, pos, state, player, facing)) {
+        if (BlockRotatorHelper.flipBlockWithCactus(worldIn, pos, state, player, facing, hitX, hitY, hitZ)) {
             cir.setReturnValue(EnumActionResult.SUCCESS);
         }
     }
