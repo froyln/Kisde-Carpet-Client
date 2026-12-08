@@ -2,6 +2,7 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.helpers.NextTickListEntryFix;
 import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
+import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -36,7 +37,9 @@ public abstract class WorldServerVillageMixin {
     )
     private void kisde$tickVillages(VillageCollection collection) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
-                || (SingleplayerCarpetSettings.tickVillages && !SingleplayerCarpetSettings.freezeVillageChanges)) {
+                || (TickSpeedHelper.processEntities
+                && SingleplayerCarpetSettings.tickVillages
+                && !SingleplayerCarpetSettings.freezeVillageChanges)) {
             collection.tick();
         }
     }
@@ -47,7 +50,7 @@ public abstract class WorldServerVillageMixin {
     )
     private void kisde$tickVillageSiege(VillageSiege siege) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
-                || SingleplayerCarpetSettings.tickVillages) {
+                || (TickSpeedHelper.processEntities && SingleplayerCarpetSettings.tickVillages)) {
             siege.tick();
         }
     }

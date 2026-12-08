@@ -35,6 +35,18 @@ public class CommandTickingArea extends CommandBase {
         AREAS.clear();
     }
 
+    public static boolean isTickingArea(int dim, int chunkX, int chunkZ) {
+        if (!SingleplayerCarpetSettings.tickingAreas || AREAS.isEmpty()) {
+            return false;
+        }
+        for (Area area : AREAS.values()) {
+            if (area.dim == dim && area.pos.x == chunkX && area.pos.z == chunkZ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void tick(MinecraftServer server) {
         if (!SingleplayerCarpetSettings.tickingAreas || AREAS.isEmpty() || (server.getTickCounter() % 40 != 0)) {
             return;

@@ -33,7 +33,7 @@ public final class CarpetClientConfigBridge {
         setBoolean(cls, "relaxedBlockPlacement", SingleplayerCarpetSettings.relaxedBlockPlacement);
         setBoolean(cls, "controlQCrafting", SingleplayerCarpetSettings.ctrlQCraftingFix);
         setBoolean(cls, "playerCollisions", !SingleplayerCarpetSettings.disablePlayerCollision);
-        setBoolean(cls, "ignoreEntityWhenPlacing", SingleplayerCarpetSettings.blockPlacementIgnoreEntity || SingleplayerCarpetSettings.creativeNoClip);
+        setBoolean(cls, "ignoreEntityWhenPlacing", SingleplayerCarpetSettings.ignoreEntityWhenPlacing || SingleplayerCarpetSettings.creativeNoClip);
         setBoolean(cls, "stackableShulkersPlayerInventory", SingleplayerCarpetSettings.stackableShulkersPlayerInventory);
     }
 

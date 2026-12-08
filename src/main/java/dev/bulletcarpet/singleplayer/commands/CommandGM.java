@@ -35,7 +35,10 @@ public class CommandGM extends CommandBase {
 
     @Override
     public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
-        return SingleplayerCarpetSettings.commandPermitted("commandGM", sender)
+        boolean permitted = SingleplayerCarpetSettings.commandPermitted("commandGM", sender)
+                || ("gmc".equals(name) && SingleplayerCarpetSettings.commandGMC)
+                || ("gms".equals(name) && SingleplayerCarpetSettings.commandGMS);
+        return permitted
                 && !(SingleplayerCarpetSettings.opPlayerNoCheat
                 && sender.getCommandSenderEntity() instanceof EntityPlayerMP
                 && sender.canUseCommand(2, name));

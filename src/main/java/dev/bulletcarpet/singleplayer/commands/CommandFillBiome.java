@@ -5,18 +5,23 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
+import net.minecraft.network.play.server.SPacketChunkData;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class CommandFillBiome extends CommandBase {
     @Override
@@ -66,6 +71,7 @@ public class CommandFillBiome extends CommandBase {
             throw new CommandException("Too many columns (" + columns + " > " + SingleplayerCarpetSettings.fillLimit + ")");
         }
         World world = sender.getEntityWorld();
+        Set<Chunk> touchedChunks = new LinkedHashSet<>();
         int changed = 0;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
@@ -73,11 +79,21 @@ public class CommandFillBiome extends CommandBase {
                 byte[] biomes = chunk.getBiomeArray();
                 biomes[((z & 15) << 4) | (x & 15)] = biomeId;
                 chunk.markDirty();
+                touchedChunks.add(chunk);
                 changed++;
             }
         }
+        if (world instanceof WorldServer) {
+            WorldServer ws = (WorldServer) world;
+            for (Chunk chunk : touchedChunks) {
+                PlayerChunkMapEntry entry = ws.getPlayerChunkMap().getEntry(chunk.x, chunk.z);
+                if (entry != null) {
+                    entry.sendPacket(new SPacketChunkData(chunk, 65535));
+                }
+            }
+        }
         sender.sendMessage(new TextComponentString(String.format(
-                "Changed %d columns to biome %s (reload chunks / F3+A to refresh visuals)",
+                "Changed %d columns to biome %s",
                 changed, Biome.REGISTRY.getNameForObject(biome))));
     }
 

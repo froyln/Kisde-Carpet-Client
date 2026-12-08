@@ -2,6 +2,7 @@ package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.mixin.singleplayer.SPacketPlayerListHeaderFooterAccessor;
 import dev.bulletcarpet.singleplayer.helpers.MobcapHelper;
+import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -41,9 +42,10 @@ public class CommandLog extends CommandBase {
         long sum = 0L;
         for (long t : times) sum += t;
         double avgMspt = (sum / (double) Math.max(1, times.length)) * 1.0E-6D;
-        double tps = Math.min(20.0D, 1000.0D / Math.max(1.0D, avgMspt));
+        double tps = Math.min(TickSpeedHelper.tickrate, 1000.0D / Math.max(1.0D, avgMspt));
 
         for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+            if (player.connection == null) continue;
             Set<String> active = SUBS.get(player.getUniqueID());
             if (active == null || active.isEmpty()) continue;
             StringBuilder footer = new StringBuilder();

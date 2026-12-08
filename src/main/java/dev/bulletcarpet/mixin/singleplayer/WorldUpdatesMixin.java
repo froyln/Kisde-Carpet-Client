@@ -150,7 +150,7 @@ public abstract class WorldUpdatesMixin {
             if (!SingleplayerCarpetSettings.updateSuppressionCrashFix) {
                 throw new StackOverflowError("oreUpdateSuppressor");
             }
-            if (SingleplayerCarpetSettings.disableUpdateSuppressionLogging) {
+            if (!SingleplayerCarpetSettings.disableUpdateSuppressionLogging) {
                 SingleplayerMixinState.LOGGER.info("Update suppression triggered by emerald ore at {}", pos);
             }
             return;
@@ -162,18 +162,14 @@ public abstract class WorldUpdatesMixin {
         try {
             state.neighborChanged(world, pos, blockIn, fromPos);
         } catch (StackOverflowError e) {
-            if (SingleplayerCarpetSettings.disableUpdateSuppressionLogging) {
-                SingleplayerMixinState.LOGGER.info("Update suppression caught at {}", pos);
-            } else {
+            if (!SingleplayerCarpetSettings.disableUpdateSuppressionLogging) {
                 SingleplayerMixinState.LOGGER.warn("Update suppression caught at {}", pos, e);
             }
         } catch (ClassCastException e) {
             if (!SingleplayerCarpetSettings.castSuppressorCrashFix) {
                 throw e;
             }
-            if (SingleplayerCarpetSettings.disableUpdateSuppressionLogging) {
-                SingleplayerMixinState.LOGGER.info("Cast suppressor caught at {}", pos);
-            } else {
+            if (!SingleplayerCarpetSettings.disableUpdateSuppressionLogging) {
                 SingleplayerMixinState.LOGGER.warn("Cast suppressor caught at {}", pos, e);
             }
         }

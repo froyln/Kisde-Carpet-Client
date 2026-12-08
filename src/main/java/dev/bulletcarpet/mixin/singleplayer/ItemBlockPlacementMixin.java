@@ -54,4 +54,19 @@ public abstract class ItemBlockPlacementMixin {
                 || (SingleplayerCarpetSettings.blockPlacementIgnoreEntity && player.isCreative())));
         return world.mayPlace(blockIn, pos, ignore, sidePlacedOn, placer);
     }
+
+    @Redirect(
+            method = "canPlaceBlockOnSide(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/item/ItemStack;)Z",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;mayPlace(Lnet/minecraft/block/Block;Lnet/minecraft/util/math/BlockPos;ZLnet/minecraft/util/EnumFacing;Lnet/minecraft/entity/Entity;)Z")
+    )
+    private boolean kisde$ignoreEntityCanPlace(World world, Block blockIn, BlockPos pos, boolean skipCollisionCheck,
+                                               EnumFacing sidePlacedOn, Entity placer,
+                                               World worldIn, BlockPos posIn, EnumFacing sideIn,
+                                               EntityPlayer player, net.minecraft.item.ItemStack stack) {
+        boolean ignore = skipCollisionCheck
+                || (SingleplayerCarpetSettings.isActiveForWorld(world)
+                && (SingleplayerCarpetSettings.ignoreEntityWhenPlacing
+                || (SingleplayerCarpetSettings.blockPlacementIgnoreEntity && player != null && player.isCreative())));
+        return world.mayPlace(blockIn, pos, ignore, sidePlacedOn, placer);
+    }
 }

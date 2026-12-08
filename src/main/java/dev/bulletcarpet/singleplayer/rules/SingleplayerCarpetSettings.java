@@ -284,13 +284,13 @@ public final class SingleplayerCarpetSettings {
     public static boolean commandPing = true;
 
     @CarpetRule(
-            desc = "Enables /c command to switch into spectator mode",
+            desc = "Enables /gmc command to switch into creative mode",
             category = {COMMANDS, CREATIVE}
     )
     public static boolean commandGMC = false;
 
     @CarpetRule(
-            desc = "Enables /s command to switch into survival mode",
+            desc = "Enables /gms command to switch into survival mode",
             category = {COMMANDS, CREATIVE}
     )
     public static boolean commandGMS = false;

@@ -1,5 +1,6 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
+import dev.bulletcarpet.singleplayer.commands.CommandTickingArea;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
@@ -20,7 +21,9 @@ public abstract class ChunkProviderServerMixin {
     @Inject(method = "queueUnload(Lnet/minecraft/world/chunk/Chunk;)V", at = @At("HEAD"), cancellable = true)
     private void kisde$simulatePermaloaderUnload(Chunk chunkIn, CallbackInfo ci) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
-                && SingleplayerCarpetSettings.simulatePermaloader) {
+                && (SingleplayerCarpetSettings.simulatePermaloader
+                || (chunkIn != null && CommandTickingArea.isTickingArea(
+                this.world.provider.getDimensionType().getId(), chunkIn.x, chunkIn.z)))) {
             ci.cancel();
         }
     }
