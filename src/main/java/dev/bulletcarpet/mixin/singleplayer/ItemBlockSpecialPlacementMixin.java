@@ -25,8 +25,8 @@ public abstract class ItemBlockSpecialPlacementMixin {
                                                      EnumFacing facing, float hitX, float hitY, float hitZ) {
         boolean ignore = skipCollisionCheck
                 || (SingleplayerCarpetSettings.isActiveForWorld(world)
-                && SingleplayerCarpetSettings.blockPlacementIgnoreEntity
-                && player.isCreative());
+                && (SingleplayerCarpetSettings.ignoreEntityWhenPlacing
+                || (SingleplayerCarpetSettings.blockPlacementIgnoreEntity && player.isCreative())));
         return world.mayPlace(blockIn, pos, ignore, sidePlacedOn, placer);
     }
 }

@@ -47,7 +47,9 @@ public abstract class EntityXPOrbMixin extends Entity {
         List<EntityXPOrb> nearby = this.world.getEntitiesWithinAABB(
                 EntityXPOrb.class, this.getEntityBoundingBox().grow(0.5D, 0.5D, 0.5D));
         for (EntityXPOrb other : nearby) {
-            if (other != (Object) this && !other.isDead && other.getXpValue() <= this.xpValue) {
+            if (other != (Object) this && !other.isDead
+                    && other.getXpValue() <= this.xpValue
+                    && this.xpValue + other.getXpValue() <= Short.MAX_VALUE) {
                 this.xpValue += other.getXpValue();
                 other.setDead();
             }

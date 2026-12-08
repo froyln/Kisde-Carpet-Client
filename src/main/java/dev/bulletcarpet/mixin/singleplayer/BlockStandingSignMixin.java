@@ -36,7 +36,8 @@ public abstract class BlockStandingSignMixin {
                 signal = Math.max(signal, worldIn.getRedstonePower(pos.offset(facing), facing));
             }
             String text = Integer.toString(signal);
-            if (!text.equals(sign.signText[0].getUnformattedText())) {
+            String current = sign.signText[0] != null ? sign.signText[0].getUnformattedText() : "";
+            if (!text.equals(current)) {
                 sign.signText[0] = new TextComponentString(text);
                 sign.signText[1] = new TextComponentString("0x" + Integer.toHexString(signal));
                 sign.markDirty();

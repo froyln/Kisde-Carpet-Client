@@ -23,8 +23,8 @@ public abstract class ItemSlabPlacementMixin {
                                                 EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand,
                                                 EnumFacing facing, float hitX, float hitY, float hitZ) {
         if (SingleplayerCarpetSettings.isActiveForWorld(world)
-                && SingleplayerCarpetSettings.blockPlacementIgnoreEntity
-                && player.isCreative()) {
+                && (SingleplayerCarpetSettings.ignoreEntityWhenPlacing
+                || (SingleplayerCarpetSettings.blockPlacementIgnoreEntity && player.isCreative()))) {
             return true;
         }
         return world.checkNoEntityCollision(aabb);
@@ -38,8 +38,8 @@ public abstract class ItemSlabPlacementMixin {
                                                      EntityPlayer player, ItemStack stack, World worldIn,
                                                      BlockPos pos, Object itemInStack) {
         if (SingleplayerCarpetSettings.isActiveForWorld(world)
-                && SingleplayerCarpetSettings.blockPlacementIgnoreEntity
-                && player.isCreative()) {
+                && (SingleplayerCarpetSettings.ignoreEntityWhenPlacing
+                || (SingleplayerCarpetSettings.blockPlacementIgnoreEntity && player.isCreative()))) {
             return true;
         }
         return world.checkNoEntityCollision(aabb);
