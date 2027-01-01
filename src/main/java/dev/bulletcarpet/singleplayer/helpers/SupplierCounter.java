@@ -1,11 +1,10 @@
 package dev.bulletcarpet.singleplayer.helpers;
 
-import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.DyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TextComponentString;
-
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Text;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,8 +17,8 @@ public final class SupplierCounter {
 
     static {
         Map<String, HopperCounter> counters = new LinkedHashMap<>();
-        for (EnumDyeColor color : EnumDyeColor.values()) {
-            counters.put(color.getName(), new HopperCounter(color, color.getName(), "scounter"));
+        for (DyeColor color : DyeColor.values()) {
+            counters.put(color.serializeToString(), new HopperCounter(color, color.serializeToString(), "scounter"));
         }
         COUNTERS = Collections.unmodifiableMap(counters);
     }
@@ -27,9 +26,9 @@ public final class SupplierCounter {
     private SupplierCounter() {
     }
 
-    public static void add(MinecraftServer server, EnumDyeColor color, ItemStack stack) {
+    public static void add(MinecraftServer server, DyeColor color, ItemStack stack) {
         if (!stack.isEmpty()) {
-            HopperCounter counter = COUNTERS.get(color.getName());
+            HopperCounter counter = COUNTERS.get(color.serializeToString());
             if (counter != null) {
                 counter.add(server, stack);
             }
@@ -53,15 +52,15 @@ public final class SupplierCounter {
         }
     }
 
-    public static List<ITextComponent> formatAll(MinecraftServer server, boolean realTime) {
-        List<ITextComponent> text = new ArrayList<>();
+    public static List<Text> formatAll(MinecraftServer server, boolean realTime) {
+        List<Text> text = new ArrayList<>();
         for (HopperCounter counter : COUNTERS.values()) {
             if (counter.getTotalItems() > 0L) {
                 text.addAll(counter.format(server, realTime));
             }
         }
         if (text.isEmpty()) {
-            text.add(new TextComponentString("No items have been supplied yet."));
+            text.add(new LiteralText("No items have been supplied yet."));
         }
         return text;
     }

@@ -1,22 +1,22 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.gen.ChunkProviderServer;
-import net.minecraft.world.gen.IChunkGenerator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.Set;
+import net.minecraft.server.world.chunk.ServerChunkCache;
+import net.minecraft.world.chunk.ChunkGenerator;
+import net.minecraft.world.chunk.WorldChunk;
 
-@Mixin(ChunkProviderServer.class)
+@Mixin(ServerChunkCache.class)
 public interface ChunkProviderServerAccessor {
-    @Accessor("droppedChunks")
+    @Accessor("chunksToUnload")
     Set<Long> kisde$getDroppedChunks();
 
-    @Accessor("loadedChunks")
-    Long2ObjectMap<Chunk> kisde$getLoadedChunks();
+    @Accessor("chunks")
+    Long2ObjectMap<WorldChunk> kisde$getLoadedChunks();
 
-    @Accessor("chunkGenerator")
-    IChunkGenerator kisde$getChunkGenerator();
+    @Accessor("generator")
+    ChunkGenerator kisde$getChunkGenerator();
 }

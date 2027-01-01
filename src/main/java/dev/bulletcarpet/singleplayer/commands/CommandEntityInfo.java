@@ -1,30 +1,29 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
+import net.minecraft.entity.Entities;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityList;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.resource.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.text.LiteralText;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
-
 import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.List;
 
-public class CommandEntityInfo extends CommandBase {
+public class CommandEntityInfo extends AbstractCommand {
     @Override
     public String getName() {
         return "entityinfo";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/entityinfo [entity]";
     }
 
@@ -34,54 +33,54 @@ public class CommandEntityInfo extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.commandEntityInfo;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.commandEntityInfo) {
             throw new CommandException("/entityinfo is disabled (/carpet commandEntityInfo true)");
         }
-        Entity entity = args.length >= 1 ? getEntity(server, sender, args[0]) : sender.getCommandSenderEntity();
+        Entity entity = args.length >= 1 ? parseEntity(server, sender, args[0]) : sender.asEntity();
         if (entity == null) {
             throw new CommandException("No target entity found");
         }
         String entityType;
-        if (entity instanceof EntityPlayer) {
+        if (entity instanceof PlayerEntity) {
             entityType = "minecraft:player";
         } else {
-            ResourceLocation key = EntityList.getKey(entity);
+            Identifier key = Entities.getKey(entity);
             entityType = key != null ? key.toString() : entity.getClass().getSimpleName();
         }
-        sender.sendMessage(new TextComponentString(String.format(
+        sender.sendMessage(new LiteralText(String.format(
                 "Entity: %s (%s, id=%d, dim=%d)",
-                entity.getName(), entityType, entity.getEntityId(), entity.dimension)));
-        sender.sendMessage(new TextComponentString(String.format(
+                entity.getName(), entityType, entity.getNetworkId(), entity.dimension)));
+        sender.sendMessage(new LiteralText(String.format(
                 " - Pos: (%.3f, %.3f, %.3f) | Motion: (%.4f, %.4f, %.4f) | Yaw/Pitch: %.1f/%.1f",
-                entity.posX, entity.posY, entity.posZ,
-                entity.motionX, entity.motionY, entity.motionZ,
-                entity.rotationYaw, entity.rotationPitch)));
-        if (entity instanceof EntityLivingBase) {
-            EntityLivingBase living = (EntityLivingBase) entity;
-            sender.sendMessage(new TextComponentString(String.format(
+                entity.x, entity.y, entity.z,
+                entity.velocityX, entity.velocityY, entity.velocityZ,
+                entity.yaw, entity.pitch)));
+        if (entity instanceof LivingEntity) {
+            LivingEntity living = (LivingEntity) entity;
+            sender.sendMessage(new LiteralText(String.format(
                     " - Health: %.1f / %.1f | OnGround: %s | Age: %d ticks",
-                    living.getHealth(), living.getMaxHealth(), entity.onGround, entity.ticksExisted)));
+                    living.getHealth(), living.getMaxHealth(), entity.onGround, entity.ticks)));
         } else {
-            sender.sendMessage(new TextComponentString(String.format(
+            sender.sendMessage(new LiteralText(String.format(
                     " - OnGround: %s | Age: %d ticks | Tags: %s",
-                    entity.onGround, entity.ticksExisted, entity.getTags())));
+                    entity.onGround, entity.ticks, entity.getCommandTags())));
         }
     }
 
     @Override
-    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args,
+    public List<String> getSuggestions(MinecraftServer server, CommandSource sender, String[] args,
                                           @Nullable BlockPos targetPos) {
         if (!SingleplayerCarpetSettings.commandEntityInfo) {
             return Collections.emptyList();
         }
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
+            return suggestMatching(args, server.getPlayerNames());
         }
         return Collections.emptyList();
     }

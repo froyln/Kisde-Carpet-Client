@@ -2,29 +2,29 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import dev.bulletcarpet.singleplayer.worldedit.WorldEditBridge;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.network.NetHandlerPlayServer;
-import net.minecraft.network.play.client.CPacketCustomPayload;
+import net.minecraft.network.packet.c2s.play.CustomPayloadC2SPacket;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.server.network.handler.ServerPlayNetworkHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(NetHandlerPlayServer.class)
+@Mixin(ServerPlayNetworkHandler.class)
 public abstract class NetHandlerWorldEditCUIMixin {
     @Shadow
-    public EntityPlayerMP player;
+    public ServerPlayerEntity player;
 
     @Inject(
-            method = "processCustomPayload(Lnet/minecraft/network/play/client/CPacketCustomPayload;)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/network/PacketThreadUtil;checkThreadAndEnqueue(Lnet/minecraft/network/Packet;Lnet/minecraft/network/INetHandler;Lnet/minecraft/util/IThreadListener;)V", shift = At.Shift.AFTER)
+            method = "handleCustomPayload(Lnet/minecraft/network/packet/c2s/play/CustomPayloadC2SPacket;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V", shift = At.Shift.AFTER)
     )
-    private void kisde$worldEditCuiPayload(CPacketCustomPayload packetIn, CallbackInfo ci) {
+    private void kisde$worldEditCuiPayload(CustomPayloadC2SPacket packetIn, CallbackInfo ci) {
         if (this.player == null || packetIn == null) {
             return;
         }
-        String channel = packetIn.getChannelName();
+        String channel = packetIn.getChannel();
         if (("WECUI".equals(channel) || "REGISTER".equals(channel))
                 && SingleplayerCarpetSettings.isActiveForServerWorld(this.player.world)
                 && WorldEditBridge.worldEditPresent) {

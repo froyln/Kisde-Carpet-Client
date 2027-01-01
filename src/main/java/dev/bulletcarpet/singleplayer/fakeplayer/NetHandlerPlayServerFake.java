@@ -1,14 +1,14 @@
 package dev.bulletcarpet.singleplayer.fakeplayer;
 
+import net.minecraft.network.Connection;
+import net.minecraft.network.packet.Packet;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.network.NetHandlerPlayServer;
-import net.minecraft.network.Packet;
-import net.minecraft.network.NetworkManager;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.server.network.handler.ServerPlayNetworkHandler;
 
-public class NetHandlerPlayServerFake extends NetHandlerPlayServer
+public class NetHandlerPlayServerFake extends ServerPlayNetworkHandler
 {
-    public NetHandlerPlayServerFake(MinecraftServer server, NetworkManager nm, EntityPlayerMP playerIn)
+    public NetHandlerPlayServerFake(MinecraftServer server, Connection nm, ServerPlayerEntity playerIn)
     {
         super(server, nm, playerIn);
     }
@@ -18,11 +18,11 @@ public class NetHandlerPlayServerFake extends NetHandlerPlayServer
     }
 
     @Override
-    public void disconnect(net.minecraft.util.text.ITextComponent reason)
+    public void sendDisconnect(net.minecraft.text.Text reason)
     {
-        EntityPlayerMP owner = player;
+        ServerPlayerEntity owner = player;
         if (PlayerControlHelper.stop(owner, true)) {
-            owner.connection.disconnect(reason);
+            owner.networkHandler.sendDisconnect(reason);
         } else if (owner instanceof EntityPlayerMPFake) {
             ((EntityPlayerMPFake) owner).despawn();
         }

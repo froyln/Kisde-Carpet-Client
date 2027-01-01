@@ -2,8 +2,8 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
+import net.minecraft.server.PlayerManager;
 import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.server.management.PlayerList;
 import org.apache.logging.log4j.Logger;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,18 +35,18 @@ public abstract class IntegratedServerMixin {
 
     @Redirect(
             method = "tick()V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/management/PlayerList;setViewDistance(I)V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/PlayerManager;updateViewDistance(I)V")
     )
-    private void kisde$preserveViewDistanceRule(PlayerList playerList, int distance) {
+    private void kisde$preserveViewDistanceRule(PlayerManager playerList, int distance) {
         IntegratedServer self = (IntegratedServer) (Object) this;
         if (SingleplayerCarpetServer.isActiveFor(self) && SingleplayerCarpetSettings.viewDistance >= 2) {
             int target = SingleplayerCarpetSettings.viewDistance;
-            if (playerList.getViewDistance() != target) {
-                playerList.setViewDistance(target);
+            if (playerList.getChunkViewDistance() != target) {
+                playerList.updateViewDistance(target);
             }
             return;
         }
-        playerList.setViewDistance(distance);
+        playerList.updateViewDistance(distance);
     }
 
     @Inject(method = "tick()V", at = @At("TAIL"))
@@ -54,14 +54,14 @@ public abstract class IntegratedServerMixin {
         IntegratedServer self = (IntegratedServer) (Object) this;
         if (SingleplayerCarpetServer.isActiveFor(self)
                 && SingleplayerCarpetSettings.viewDistance >= 2
-                && self.getPlayerList() != null
-                && self.getPlayerList().getViewDistance() != SingleplayerCarpetSettings.viewDistance) {
-            self.getPlayerList().setViewDistance(SingleplayerCarpetSettings.viewDistance);
+                && self.getPlayerManager() != null
+                && self.getPlayerManager().getChunkViewDistance() != SingleplayerCarpetSettings.viewDistance) {
+            self.getPlayerManager().updateViewDistance(SingleplayerCarpetSettings.viewDistance);
         }
         SingleplayerCarpetServer.onServerTick(self);
     }
 
-    @Inject(method = "stopServer()V", at = @At("HEAD"))
+    @Inject(method = "shutdown()V", at = @At("HEAD"))
     private void kisde$onStopServer(CallbackInfo ci) {
         SingleplayerCarpetServer.onServerStopping((IntegratedServer) (Object) this);
     }

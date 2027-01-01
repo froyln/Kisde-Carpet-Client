@@ -2,9 +2,9 @@ package dev.bulletcarpet.singleplayer.helpers;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.entity.living.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 import net.minecraft.world.World;
 
 import java.util.HashSet;
@@ -69,11 +69,11 @@ public final class CarefulDropHelper {
             return false;
         }
         Entity breaker = BREAKER.get();
-        if (!(breaker instanceof EntityPlayerMP)) {
+        if (!(breaker instanceof ServerPlayerEntity)) {
             return false;
         }
-        EntityPlayerMP player = (EntityPlayerMP) breaker;
-        if (player.world != world || !player.isSneaking() || !BREAK_SUBSCRIBERS.contains(player.getUniqueID())) {
+        ServerPlayerEntity player = (ServerPlayerEntity) breaker;
+        if (player.world != world || !player.isSneaking() || !BREAK_SUBSCRIBERS.contains(player.getUuid())) {
             return false;
         }
         insertIntoInventory(player, stack);
@@ -99,37 +99,37 @@ public final class CarefulDropHelper {
             return;
         }
         Entity dropper = DROPPER.get();
-        if (!(dropper instanceof EntityPlayerMP)) {
+        if (!(dropper instanceof ServerPlayerEntity)) {
             return;
         }
-        EntityPlayerMP player = (EntityPlayerMP) dropper;
-        if (player.world != world || !player.isSneaking() || !SUBSCRIBERS.contains(player.getUniqueID())) {
+        ServerPlayerEntity player = (ServerPlayerEntity) dropper;
+        if (player.world != world || !player.isSneaking() || !SUBSCRIBERS.contains(player.getUuid())) {
             return;
         }
         insertIntoInventory(player, stack);
     }
 
-    private static void insertIntoInventory(EntityPlayerMP player, ItemStack stack) {
-        InventoryPlayer inventory = player.inventory;
+    private static void insertIntoInventory(ServerPlayerEntity player, ItemStack stack) {
+        PlayerInventory inventory = player.inventory;
         SingleplayerMixinState.beginPlayerInventoryStacking();
         try {
             while (!stack.isEmpty()) {
-                int slot = stack.isItemDamaged() ? -1 : inventory.storeItemStack(stack);
+                int slot = stack.isDamaged() ? -1 : inventory.getSlotWithSpace(stack);
                 if (slot < 0) {
-                    slot = inventory.getFirstEmptyStack();
+                    slot = inventory.getEmptySlot();
                 }
                 if (slot < 0) {
                     break;
                 }
-                ItemStack current = inventory.getStackInSlot(slot);
-                int capacity = Math.min(stack.getMaxStackSize(), inventory.getInventoryStackLimit()) - current.getCount();
+                ItemStack current = inventory.getItem(slot);
+                int capacity = Math.min(stack.getMaxSize(), inventory.getMaxStackSize()) - current.getSize();
                 if (capacity <= 0) {
                     break;
                 }
-                inventory.add(slot, stack.splitStack(Math.min(capacity, stack.getCount())));
+                inventory.addItem(slot, stack.split(Math.min(capacity, stack.getSize())));
             }
             inventory.markDirty();
-            player.inventoryContainer.detectAndSendChanges();
+            player.playerMenu.updateListeners();
         } finally {
             SingleplayerMixinState.endPlayerInventoryStacking();
         }

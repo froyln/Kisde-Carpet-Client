@@ -1,9 +1,9 @@
 package dev.bulletcarpet.singleplayer.helpers;
 
-import net.minecraft.block.BlockColored;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.EnumDyeColor;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.ColoredBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.item.DyeColor;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -14,14 +14,14 @@ public final class WoolTool {
     }
 
     @Nullable
-    public static EnumDyeColor getWoolColorAtPosition(World world, BlockPos pos) {
+    public static DyeColor getWoolColorAtPosition(World world, BlockPos pos) {
         if (world == null || pos == null) {
             return null;
         }
-        IBlockState state = world.getBlockState(pos);
+        BlockState state = world.getBlockState(pos);
         if (state.getBlock() != Blocks.WOOL) {
             return null;
         }
-        return state.getValue(BlockColored.COLOR);
+        return state.get(ColoredBlock.COLOR);
     }
 }

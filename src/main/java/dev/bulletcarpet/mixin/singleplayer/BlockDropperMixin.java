@@ -2,9 +2,9 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.helpers.AutoCraftingDropperHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.block.BlockDispenser;
-import net.minecraft.block.BlockDropper;
-import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.DispenserBlock;
+import net.minecraft.block.DropperBlock;
+import net.minecraft.block.state.BlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(BlockDropper.class)
-public abstract class BlockDropperMixin extends BlockDispenser {
+@Mixin(DropperBlock.class)
+public abstract class BlockDropperMixin extends DispenserBlock {
     @Inject(method = "dispense(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V", at = @At("HEAD"), cancellable = true)
     private void kisde$autoCraftingDropper(World worldIn, BlockPos pos, CallbackInfo ci) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(worldIn)
@@ -24,7 +24,7 @@ public abstract class BlockDropperMixin extends BlockDispenser {
     }
 
     @Override
-    public int getComparatorInputOverride(IBlockState blockState, World worldIn, BlockPos pos) {
+    public int getAnalogSignal(BlockState blockState, World worldIn, BlockPos pos) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(worldIn)
                 && SingleplayerCarpetSettings.autoCraftingDropper) {
             int out = AutoCraftingDropperHelper.getComparatorOutput(worldIn, pos);
@@ -32,6 +32,6 @@ public abstract class BlockDropperMixin extends BlockDispenser {
                 return out;
             }
         }
-        return super.getComparatorInputOverride(blockState, worldIn, pos);
+        return super.getAnalogSignal(blockState, worldIn, pos);
     }
 }

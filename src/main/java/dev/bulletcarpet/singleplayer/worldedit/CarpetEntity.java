@@ -7,10 +7,9 @@ import com.sk89q.worldedit.entity.metadata.EntityType;
 import com.sk89q.worldedit.extent.Extent;
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.world.NullWorld;
-import net.minecraft.entity.EntityList;
-import net.minecraft.nbt.NBTTagCompound;
-
 import javax.annotation.Nullable;
+import net.minecraft.entity.Entities;
+import net.minecraft.nbt.NbtCompound;
 import java.lang.ref.WeakReference;
 
 import static com.google.common.base.Preconditions.checkNotNull;
@@ -35,12 +34,12 @@ class CarpetEntity implements Entity {
     public BaseEntity getState() {
         net.minecraft.entity.Entity entity = entityRef.get();
         if (entity != null) {
-            String id = EntityList.getEntityString(entity);
+            String id = Entities.getName(entity);
             if (id != null) {
-                NBTTagCompound tag = new NBTTagCompound();
-                entity.writeToNBT(tag);
+                NbtCompound tag = new NbtCompound();
+                entity.writeNbtWithoutId(tag);
                 if (frameSelectionPosition != null) {
-                    tag.setBoolean(FRAME_ATTACHMENT, true);
+                    tag.putBoolean(FRAME_ATTACHMENT, true);
                 }
                 return new BaseEntity(id, NBTConverter.fromNative(tag));
             } else {
@@ -56,9 +55,9 @@ class CarpetEntity implements Entity {
         net.minecraft.entity.Entity entity = entityRef.get();
         if (entity != null) {
             Vector position = frameSelectionPosition != null ? frameSelectionPosition
-                    : new Vector(entity.posX, entity.posY, entity.posZ);
-            float yaw = entity.rotationYaw;
-            float pitch = entity.rotationPitch;
+                    : new Vector(entity.x, entity.y, entity.z);
+            float yaw = entity.yaw;
+            float pitch = entity.pitch;
 
             return new Location(CarpetAdapter.adapt(entity.world), position, yaw, pitch);
         } else {
@@ -80,7 +79,7 @@ class CarpetEntity implements Entity {
     public boolean remove() {
         net.minecraft.entity.Entity entity = entityRef.get();
         if (entity != null) {
-            entity.setDead();
+            entity.remove();
         }
         return true;
     }

@@ -1,54 +1,53 @@
 package dev.bulletcarpet;
 
-import fi.dy.masa.litematica.data.DataManager;
-import fi.dy.masa.malilib.gui.util.ScreenContext;
-import fi.dy.masa.malilib.gui.widget.button.GenericButton;
-import fi.dy.masa.malilib.MaLiLibConfigs;
-import fi.dy.masa.malilib.render.RenderUtils;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.GuiTextField;
-import net.minecraft.client.gui.ScaledResolution;
+import litematica.data.DataManager;
+import malilib.MaLiLibConfigs;
+import malilib.gui.util.ScreenContext;
+import malilib.gui.widget.button.GenericButton;
+import malilib.render.RenderUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.nbt.NbtCompound;
 import org.lwjgl.input.Mouse;
 
-public final class SharedSchematicsScreen extends GuiScreen {
-    private final GuiScreen parent;
+public final class SharedSchematicsScreen extends Screen {
+    private final Screen parent;
     private final SharedSchematics sharing = SharedSchematics.INSTANCE;
     private final List<GenericButton> widgets = new ArrayList<>();
     private String snapshot = "";
     private int rows, left, panelWidth, labelWidth;
     private static final int LIST_TOP = 45, ROW_HEIGHT = 22;
     private int listBottom;
-    private GuiTextField renameField, searchField;
-    private NBTTagCompound renaming;
+    private TextFieldWidget renameField, searchField;
+    private NbtCompound renaming;
     private int screenScale;
     private boolean draggingScroll;
     private int scrollGrabY;
 
-    public SharedSchematicsScreen(GuiScreen parent) { this.parent = parent; }
-    public void setWorldAndResolution(Minecraft mc, int width, int height) {
+    public SharedSchematicsScreen(Screen parent) { this.parent = parent; }
+    public void init(Minecraft mc, int width, int height) {
         int configured = MaLiLibConfigs.Generic.CUSTOM_SCREEN_SCALE.getIntegerValue();
-        screenScale = configured > 0 ? configured : new ScaledResolution(mc).getScaleFactor();
-        super.setWorldAndResolution(mc, (int) Math.ceil((double) mc.displayWidth / screenScale), (int) Math.ceil((double) mc.displayHeight / screenScale));
+        screenScale = configured > 0 ? configured : new Window(mc).getScale();
+        super.init(mc, (int) Math.ceil((double) mc.width / screenScale), (int) Math.ceil((double) mc.height / screenScale));
     }
-    public void initGui() {
+    public void init() {
         listBottom = height - 29;
         rows = Math.max(1, Math.min(64, (listBottom - LIST_TOP) / ROW_HEIGHT)); sharing.pageSize = rows;
         left = 10; panelWidth = width - 20;
-        searchField = new GuiTextField(1, fontRenderer, left + 4, 30, panelWidth - 8, 12);
-        searchField.setEnableBackgroundDrawing(false); searchField.setMaxStringLength(96); searchField.setText(sharing.search); searchField.setFocused(true);
+        searchField = new TextFieldWidget(1, textRenderer, left + 4, 30, panelWidth - 8, 12);
+        searchField.setHasBorder(false); searchField.setMaxLength(96); searchField.setText(sharing.search); searchField.setFocused(true);
         renameField = null; renaming = null; sharing.showWindow(); sharing.refresh(); rebuild();
         draggingScroll = false;
     }
     private void rebuild() {
         widgets.clear();
         int y = LIST_TOP;
-        for (NBTTagCompound entry : sharing.pageEntries.subList(0, Math.min(rows, sharing.pageEntries.size()))) {
+        for (NbtCompound entry : sharing.pageEntries.subList(0, Math.min(rows, sharing.pageEntries.size()))) {
             final String id = entry.getString("Id");
             GenericButton[] actions = {
                 GenericButton.create(20, "Load", () -> sharing.load(id)),
@@ -60,7 +59,7 @@ public final class SharedSchematicsScreen extends GuiScreen {
             for (int i = actions.length - 1; i >= 0; i--) {
                 GenericButton button = actions[i]; right -= button.getWidth(); button.setPosition(right, y); right -= 4;
                 final int action = i;
-                button.setEnabledStatusSupplier(() -> sharing.enabled && !sharing.busy() && (action == 0 ? mc.player != null && mc.player.dimension == entry.getInteger("Dimension") : entry.getBoolean("CanManage") && (action != 1 || DataManager.getSchematicPlacementManager().getSelectedSchematicPlacement() != null)));
+                button.setEnabledStatusSupplier(() -> sharing.enabled && !sharing.busy() && (action == 0 ? minecraft.player != null && minecraft.player.dimension == entry.getInt("Dimension") : entry.getBoolean("CanManage") && (action != 1 || DataManager.getSchematicPlacementManager().getSelectedSchematicPlacement() != null)));
                 widgets.add(button);
             }
             actions[1].addHoverStrings("Replace this share with the selected Litematica placement");
@@ -68,69 +67,69 @@ public final class SharedSchematicsScreen extends GuiScreen {
         }
         int navY = height - 24;
         addButton(8, navY, sharing.busy() ? "Cancel" : "Refresh", () -> { if (sharing.busy()) { sharing.cancel(); sharing.status = "Transfer cancelled"; } else sharing.refresh(); }, () -> sharing.enabled || sharing.busy());
-        GenericButton menu = GenericButton.create(20, "Litematica Main Menu", () -> mc.displayGuiScreen(parent));
+        GenericButton menu = GenericButton.create(20, "Litematica Main Menu", () -> minecraft.openScreen(parent));
         menu.setPosition(width - menu.getWidth() - 8, navY); widgets.add(menu);
     }
-    private int addButton(int x, int y, String text, fi.dy.masa.malilib.listener.EventListener action, java.util.function.BooleanSupplier enabled) {
+    private int addButton(int x, int y, String text, malilib.listener.EventListener action, java.util.function.BooleanSupplier enabled) {
         GenericButton button = GenericButton.create(20, text, action); button.setPosition(x, y); button.setEnabledStatusSupplier(enabled); widgets.add(button); return button.getRight() + 4;
     }
-    private void openRename(NBTTagCompound entry) {
+    private void openRename(NbtCompound entry) {
         renaming = entry.copy(); int fieldWidth = Math.min(280, width - 32);
-        renameField = new GuiTextField(0, fontRenderer, (width - fieldWidth) / 2, height / 2 - 10, fieldWidth, 20);
-        renameField.setMaxStringLength(96); renameField.setText(entry.getString("Name")); renameField.setFocused(true);
+        renameField = new TextFieldWidget(0, textRenderer, (width - fieldWidth) / 2, height / 2 - 10, fieldWidth, 20);
+        renameField.setMaxLength(96); renameField.setText(entry.getString("Name")); renameField.setFocused(true);
         widgets.clear();
         addButton(renameField.x, renameField.y + 30, "Rename", this::confirmRename, () -> sharing.enabled && !sharing.busy());
         addButton(renameField.x + 80, renameField.y + 30, "Cancel", this::closeRename, () -> true);
     }
     private void confirmRename() { if (sharing.rename(renaming.getString("Id"), renaming.getLong("Revision"), renameField.getText())) closeRename(); }
     private void closeRename() { renameField = null; renaming = null; rebuild(); }
-    public void updateScreen() {
-        if (renameField != null) { renameField.updateCursorCounter(); return; }
-        searchField.updateCursorCounter();
+    public void tick() {
+        if (renameField != null) { renameField.tick(); return; }
+        searchField.tick();
         if (!sharing.search.equals(searchField.getText())) { sharing.search = searchField.getText(); sharing.offset = 0; sharing.showWindow(); }
         String current = sharing.enabled + ":" + sharing.busy() + ":" + sharing.offset + ":" + sharing.total + sharing.pageEntries.toString();
         if (!current.equals(snapshot)) { snapshot = current; rebuild(); }
     }
-    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+    public void render(int mouseX, int mouseY, float partialTicks) {
         RenderUtils.setupScaledScreenRendering(screenScale);
         try {
-            mouseX = Mouse.getX() * width / mc.displayWidth;
-            mouseY = height - Mouse.getY() * height / mc.displayHeight - 1;
-            drawRect(0, 0, width, height, 0xb0000000);
-            drawString(fontRenderer, "Litematica - Shared Schematics", 7, 2, 0xffffff);
+            mouseX = Mouse.getX() * width / minecraft.width;
+            mouseY = height - Mouse.getY() * height / minecraft.height - 1;
+            fill(0, 0, width, height, 0xb0000000);
+            drawString(textRenderer, "Litematica - Shared Schematics", 7, 2, 0xffffff);
             if (renameField == null) {
-                drawRect(8, 27, width - 8, 28, 0xffb0b0b0);
-                drawRect(8, listBottom + 1, width - 8, listBottom + 2, 0xffb0b0b0);
-                drawRect(8, 27, 9, listBottom + 2, 0xffb0b0b0);
-                drawRect(width - 9, 27, width - 8, listBottom + 2, 0xffb0b0b0);
-                drawRect(left + 2, 29, left + panelWidth - 2, 43, 0x80000000);
-                drawRect(left + 2, 42, left + panelWidth - 2, 43, searchField.isFocused() ? 0xffaaaaaa : 0xff555555);
-                searchField.drawTextBox();
-                if (searchField.getText().isEmpty()) drawString(fontRenderer, "Search schematics...", searchField.x, searchField.y, 0xb0b0b0);
+                fill(8, 27, width - 8, 28, 0xffb0b0b0);
+                fill(8, listBottom + 1, width - 8, listBottom + 2, 0xffb0b0b0);
+                fill(8, 27, 9, listBottom + 2, 0xffb0b0b0);
+                fill(width - 9, 27, width - 8, listBottom + 2, 0xffb0b0b0);
+                fill(left + 2, 29, left + panelWidth - 2, 43, 0x80000000);
+                fill(left + 2, 42, left + panelWidth - 2, 43, searchField.isFocused() ? 0xffaaaaaa : 0xff555555);
+                searchField.render();
+                if (searchField.getText().isEmpty()) drawString(textRenderer, "Search schematics...", searchField.x, searchField.y, 0xb0b0b0);
                 int y = LIST_TOP + 6, index = sharing.offset;
-                for (NBTTagCompound entry : sharing.pageEntries.subList(0, Math.min(rows, sharing.pageEntries.size()))) {
-                    drawRect(left, y - 6, left + panelWidth - (sharing.total > rows ? 12 : 0), y + 16, (index++ & 1) == 0 ? 0xa0404040 : 0xa0000000);
-                    String label = entry.getString("Name") + " — " + entry.getString("Author") + " (" + dimensionName(entry.getInteger("Dimension")) + ")";
-                    drawString(fontRenderer, fontRenderer.trimStringToWidth(label, Math.max(1, labelWidth - 6)), left + 4, y, 0xffffff); y += ROW_HEIGHT;
+                for (NbtCompound entry : sharing.pageEntries.subList(0, Math.min(rows, sharing.pageEntries.size()))) {
+                    fill(left, y - 6, left + panelWidth - (sharing.total > rows ? 12 : 0), y + 16, (index++ & 1) == 0 ? 0xa0404040 : 0xa0000000);
+                    String label = entry.getString("Name") + " — " + entry.getString("Author") + " (" + dimensionName(entry.getInt("Dimension")) + ")";
+                    drawString(textRenderer, textRenderer.trim(label, Math.max(1, labelWidth - 6)), left + 4, y, 0xffffff); y += ROW_HEIGHT;
                 }
                 if (sharing.total > rows) {
                     int x = left + panelWidth - 8, top = scrollTop();
-                    drawRect(x, LIST_TOP, x + 8, listBottom, 0x80000000);
-                    drawRect(x + 1, top, x + 7, top + scrollHeight(), draggingScroll ? 0xffdddddd : 0xff888888);
+                    fill(x, LIST_TOP, x + 8, listBottom, 0x80000000);
+                    fill(x + 1, top, x + 7, top + scrollHeight(), draggingScroll ? 0xffdddddd : 0xff888888);
                 }
             } else {
-                drawCenteredString(fontRenderer, "Rename shared schematic", width / 2, renameField.y - 20, 0xffffff);
-                renameField.drawTextBox();
+                drawCenteredString(textRenderer, "Rename shared schematic", width / 2, renameField.y - 20, 0xffffff);
+                renameField.render();
             }
             int hovered = -1;
             for (GenericButton button : widgets) if (button.isMouseOver(mouseX, mouseY)) hovered = button.getId();
             ScreenContext context = new ScreenContext(mouseX, mouseY, hovered, true);
-            GlStateManager.color(1, 1, 1, 1);
+            GlStateManager.color4f(1, 1, 1, 1);
             for (GenericButton button : widgets) { button.updateWidgetState(); button.renderAt(button.getX(), button.getY(), 0, context); }
             for (GenericButton button : widgets) button.postRenderHovered(context);
-        } finally { RenderUtils.setupScaledScreenRendering(new ScaledResolution(mc).getScaleFactor()); }
+        } finally { RenderUtils.setupScaledScreenRendering(new Window(minecraft).getScale()); }
     }
-    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
         if (renameField == null && mouseButton == 0 && sharing.total > rows && mouseX >= left + panelWidth - 8 && mouseX < left + panelWidth && mouseY >= LIST_TOP && mouseY < listBottom) {
             draggingScroll = true;
             scrollGrabY = mouseY >= scrollTop() && mouseY < scrollTop() + scrollHeight() ? mouseY - scrollTop() : scrollHeight() / 2;
@@ -140,13 +139,13 @@ public final class SharedSchematicsScreen extends GuiScreen {
         else searchField.mouseClicked(mouseX, mouseY, mouseButton);
         for (GenericButton button : new ArrayList<>(widgets)) if (button.tryMouseClick(mouseX, mouseY, mouseButton)) break;
     }
-    public void handleMouseInput() throws IOException {
-        super.handleMouseInput();
+    public void handleMouse() {
+        super.handleMouse();
         int wheel = Mouse.getEventDWheel();
-        int x = Mouse.getEventX() * width / mc.displayWidth, y = height - Mouse.getEventY() * height / mc.displayHeight - 1;
+        int x = Mouse.getEventX() * width / minecraft.width, y = height - Mouse.getEventY() * height / minecraft.height - 1;
         if (wheel != 0 && renameField == null && x >= left && x < left + panelWidth && y >= LIST_TOP && y < listBottom) scrollTo(sharing.offset - Integer.signum(wheel), true);
     }
-    protected void mouseClickMove(int mouseX, int mouseY, int button, long elapsed) {
+    protected void mouseDragged(int mouseX, int mouseY, int button, long elapsed) {
         if (draggingScroll && button == 0) scrollToMouse(mouseY, false);
     }
     protected void mouseReleased(int mouseX, int mouseY, int button) {
@@ -176,12 +175,12 @@ public final class SharedSchematicsScreen extends GuiScreen {
         if (bounded == sharing.offset) return;
         sharing.offset = bounded; sharing.showWindow();
     }
-    protected void keyTyped(char typedChar, int keyCode) throws IOException {
+    protected void keyPressed(char typedChar, int keyCode) {
         if (renameField != null) {
-            if (keyCode == 1) closeRename(); else if (keyCode == 28 || keyCode == 156) confirmRename(); else renameField.textboxKeyTyped(typedChar, keyCode);
-        } else if (keyCode == 1) mc.displayGuiScreen(parent);
-        else if (searchField.textboxKeyTyped(typedChar, keyCode)) { sharing.search = searchField.getText(); sharing.offset = 0; sharing.showWindow(); rebuild(); }
-        else super.keyTyped(typedChar, keyCode);
+            if (keyCode == 1) closeRename(); else if (keyCode == 28 || keyCode == 156) confirmRename(); else renameField.keyPressed(typedChar, keyCode);
+        } else if (keyCode == 1) minecraft.openScreen(parent);
+        else if (searchField.keyPressed(typedChar, keyCode)) { sharing.search = searchField.getText(); sharing.offset = 0; sharing.showWindow(); rebuild(); }
+        else super.keyPressed(typedChar, keyCode);
     }
-    public boolean doesGuiPauseGame() { return false; }
+    public boolean shouldPauseGame() { return false; }
 }

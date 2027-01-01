@@ -1,25 +1,24 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.LiteralText;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.village.Village;
-import net.minecraft.world.WorldServer;
-
+import net.minecraft.world.village.Village;
 import java.util.List;
 
-public class CommandVillage extends CommandBase {
+public class CommandVillage extends AbstractCommand {
     @Override
     public String getName() {
         return "village";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/village [list]";
     }
 
@@ -29,29 +28,29 @@ public class CommandVillage extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.commandVillage;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.commandVillage) {
             throw new CommandException("/village is disabled (/carpet commandVillage true)");
         }
-        WorldServer world = (WorldServer) sender.getEntityWorld();
-        List<Village> villages = world.getVillageCollection().getVillageList();
+        ServerWorld world = (ServerWorld) sender.getCommandSourceWorld();
+        List<Village> villages = world.getVillages().getVillages();
         if (villages.isEmpty()) {
-            sender.sendMessage(new TextComponentString("No villages in current dimension."));
+            sender.sendMessage(new LiteralText("No villages in current dimension."));
             return;
         }
-        sender.sendMessage(new TextComponentString("Villages (" + villages.size() + "):"));
+        sender.sendMessage(new LiteralText("Villages (" + villages.size() + "):"));
         int idx = 1;
         for (Village v : villages) {
             BlockPos c = v.getCenter();
-            sender.sendMessage(new TextComponentString(String.format(
+            sender.sendMessage(new LiteralText(String.format(
                     " #%d center=(%d, %d, %d) r=%d doors=%d villagers=%d",
                     idx++, c.getX(), c.getY(), c.getZ(),
-                    v.getVillageRadius(), v.getNumVillageDoors(), v.getNumVillagers())));
+                    v.getRadius(), v.getDoorCount(), v.getPopulationSize())));
         }
     }
 }

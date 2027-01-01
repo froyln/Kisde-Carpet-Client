@@ -5,13 +5,12 @@ import java.util.List;
 
 import com.sk89q.worldedit.util.command.CommandMapping;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.ICommand;
-import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.Command;
+import net.minecraft.server.command.source.CommandSource;
 
-class CommandWrapper extends CommandBase {
+class CommandWrapper extends AbstractCommand {
     private CommandMapping command;
 
     protected CommandWrapper(CommandMapping command) {
@@ -29,12 +28,12 @@ class CommandWrapper extends CommandBase {
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) {
         WorldEditBridge.onCommand(this, sender, args);
     }
 
     @Override
-    public String getUsage(ICommandSender icommandsender) {
+    public String getUsage(CommandSource icommandsender) {
         return "/" + command.getPrimaryAlias() + " " + command.getDescription().getUsage();
     }
 
@@ -44,12 +43,12 @@ class CommandWrapper extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.worldEdit && sender.canUseCommand(2, getName());
     }
 
     @Override
-    public int compareTo(ICommand o) {
-        return super.compareTo((ICommand) o);
+    public int compareTo(Command o) {
+        return super.compareTo((Command) o);
     }
 }

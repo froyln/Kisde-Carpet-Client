@@ -6,13 +6,13 @@ import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityTracker;
+import net.minecraft.server.EntityMap;
+import net.minecraft.server.world.ScheduledTick;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.village.VillageCollection;
-import net.minecraft.village.VillageSiege;
-import net.minecraft.world.NextTickListEntry;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
+import net.minecraft.world.village.SavedVillageData;
+import net.minecraft.world.village.VillageSiege;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,16 +26,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Random;
 
-@Mixin(WorldServer.class)
+@Mixin(ServerWorld.class)
 public abstract class WorldServerVillageMixin {
     @Shadow
     @Final
-    private EntityTracker entityTracker;
+    private EntityMap entityMap;
     @Redirect(
             method = "tick()V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/village/VillageCollection;tick()V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/village/SavedVillageData;tick()V")
     )
-    private void kisde$tickVillages(VillageCollection collection) {
+    private void kisde$tickVillages(SavedVillageData collection) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 || (TickSpeedHelper.processEntities
                 && SingleplayerCarpetSettings.tickVillages
@@ -46,7 +46,7 @@ public abstract class WorldServerVillageMixin {
 
     @Redirect(
             method = "tick()V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/village/VillageSiege;tick()V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/village/VillageSiege;tick()V")
     )
     private void kisde$tickVillageSiege(VillageSiege siege) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
@@ -55,7 +55,7 @@ public abstract class WorldServerVillageMixin {
         }
     }
 
-    @ModifyConstant(method = "updateEntities()V", constant = @Constant(intValue = 300))
+    @ModifyConstant(method = "tickEntities()V", constant = @Constant(intValue = 300))
     private int kisde$dimensionLoadingTimeout(int original) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && SingleplayerCarpetSettings.dimensionLoading) {
@@ -65,7 +65,7 @@ public abstract class WorldServerVillageMixin {
     }
 
     @Redirect(
-            method = "updateBlocks()V",
+            method = "tickChunks()V",
             at = @At(value = "INVOKE", target = "Ljava/util/Random;nextInt(I)I", remap = false)
     )
     private int kisde$enableStableLCGNetherEnd(Random rand, int bound) {
@@ -73,7 +73,7 @@ public abstract class WorldServerVillageMixin {
         if ((bound == 100000 || bound == 16)
                 && SingleplayerCarpetSettings.isActiveForServerWorld(self)
                 && SingleplayerCarpetSettings.enableStableLCGNetherEnd
-                && self.provider.getDimensionType().getId() != 0) {
+                && self.dimension.getType().getId() != 0) {
             return 1;
         }
         return rand.nextInt(bound);
@@ -81,24 +81,24 @@ public abstract class WorldServerVillageMixin {
 
     @Inject(method = "tick()V", at = @At("HEAD"))
     private void kisde$resetIttCounter(CallbackInfo ci) {
-        WorldServer self = (WorldServer) (Object) this;
+        ServerWorld self = (ServerWorld) (Object) this;
         if (SingleplayerCarpetSettings.isActiveForServerWorld(self)
                 && SingleplayerCarpetSettings.limitITTupdates > 0
-                && self.getMinecraftServer().isCallingFromMinecraftThread()) {
+                && self.getServer().isOnSameThread()) {
             SingleplayerMixinState.limitITTCounter = 0;
         }
     }
 
     @Inject(
-            method = "updateBlockTick(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;II)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/block/Block;updateTick(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Ljava/util/Random;)V"),
+            method = "scheduleTick(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;II)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/block/Block;tick(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/BlockState;Ljava/util/Random;)V"),
             cancellable = true
     )
     private void kisde$limitITTupdates(BlockPos pos, Block blockIn, int delay, int priority, CallbackInfo ci) {
-        WorldServer self = (WorldServer) (Object) this;
+        ServerWorld self = (ServerWorld) (Object) this;
         if (SingleplayerCarpetSettings.isActiveForServerWorld(self)
                 && SingleplayerCarpetSettings.limitITTupdates > 0
-                && self.getMinecraftServer().isCallingFromMinecraftThread()) {
+                && self.getServer().isOnSameThread()) {
             SingleplayerMixinState.limitITTCounter++;
             if (SingleplayerMixinState.limitITTCounter > SingleplayerCarpetSettings.limitITTupdates) {
                 ci.cancel();
@@ -107,27 +107,27 @@ public abstract class WorldServerVillageMixin {
     }
 
     @Redirect(
-            method = "updateBlockTick(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;II)V",
-            at = @At(value = "NEW", target = "net/minecraft/world/NextTickListEntry")
+            method = "scheduleTick(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;II)V",
+            at = @At(value = "NEW", target = "net/minecraft/server/world/ScheduledTick")
     )
-    private NextTickListEntry kisde$doubleTileTickFixUpdate(BlockPos pos, Block block) {
+    private ScheduledTick kisde$doubleTileTickFixUpdate(BlockPos pos, Block block) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && SingleplayerCarpetSettings.doubleTileTickSchedulingFix) {
             return new NextTickListEntryFix<>(pos, block);
         }
-        return new NextTickListEntry(pos, block);
+        return new ScheduledTick(pos, block);
     }
 
     @Redirect(
-            method = "scheduleBlockUpdate(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;II)V",
-            at = @At(value = "NEW", target = "net/minecraft/world/NextTickListEntry")
+            method = "loadScheduledTick(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;II)V",
+            at = @At(value = "NEW", target = "net/minecraft/server/world/ScheduledTick")
     )
-    private NextTickListEntry kisde$doubleTileTickFixSchedule(BlockPos pos, Block block) {
+    private ScheduledTick kisde$doubleTileTickFixSchedule(BlockPos pos, Block block) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && SingleplayerCarpetSettings.doubleTileTickSchedulingFix) {
             return new NextTickListEntryFix<>(pos, block);
         }
-        return new NextTickListEntry(pos, block);
+        return new ScheduledTick(pos, block);
     }
 
     @Inject(
@@ -137,7 +137,7 @@ public abstract class WorldServerVillageMixin {
     private void kisde$sendDuplicateEntitiesToClients(Entity entityIn, CallbackInfoReturnable<Boolean> cir) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && SingleplayerCarpetSettings.sendDuplicateEntitiesToClients) {
-            this.entityTracker.track(entityIn);
+            this.entityMap.onEntityAdded(entityIn);
         }
     }
 }

@@ -1,21 +1,21 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.exception.IncorrectUsageException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.text.LiteralText;
 
-public class CommandLagSpike extends CommandBase {
+public class CommandLagSpike extends AbstractCommand {
     @Override
     public String getName() {
         return "lagspike";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/lagspike <milliseconds>";
     }
 
@@ -25,17 +25,17 @@ public class CommandLagSpike extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
-        return SingleplayerCarpetSettings.commandLagspike && super.checkPermission(server, sender);
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
+        return SingleplayerCarpetSettings.commandLagspike && super.canUse(server, sender);
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.commandLagspike) {
             throw new CommandException("/lagspike is disabled (/carpet commandLagspike true)");
         }
         if (args.length != 1) {
-            throw new WrongUsageException(getUsage(sender));
+            throw new IncorrectUsageException(getUsage(sender));
         }
         int ms = parseInt(args[0], 1, 10000);
         try {
@@ -43,6 +43,6 @@ public class CommandLagSpike extends CommandBase {
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
-        sender.sendMessage(new TextComponentString("Induced " + ms + " ms lag spike."));
+        sender.sendMessage(new LiteralText("Induced " + ms + " ms lag spike."));
     }
 }

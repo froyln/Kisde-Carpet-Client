@@ -1,21 +1,21 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.text.LiteralText;
 import net.minecraft.world.World;
 
-public class CommandRNG extends CommandBase {
+public class CommandRNG extends AbstractCommand {
     @Override
     public String getName() {
         return "rng";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/rng [seed]";
     }
 
@@ -25,18 +25,18 @@ public class CommandRNG extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.commandRNG;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.commandRNG) {
             throw new CommandException("/rng is disabled (/carpet commandRNG true)");
         }
-        World world = sender.getEntityWorld();
-        sender.sendMessage(new TextComponentString(String.format(
+        World world = sender.getCommandSourceWorld();
+        sender.sendMessage(new LiteralText(String.format(
                 "World seed: %d | GameTime: %d | WorldTime: %d",
-                world.getSeed(), world.getTotalWorldTime(), world.getWorldTime())));
+                world.getSeed(), world.getTime(), world.getTimeOfDay())));
     }
 }

@@ -1,150 +1,111 @@
-buildscript {
-    repositories {
-        mavenCentral()
-        maven { url = 'https://maven.minecraftforge.net' }
-        maven { url = 'https://repo.spongepowered.org/maven' }
-    }
-    dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:2.3-SNAPSHOT'
-        classpath 'org.spongepowered:mixingradle:0.6-SNAPSHOT'
-    }
+plugins {
+    id 'fabric-loom' version '1.18-SNAPSHOT'
+    id 'ploceus' version '1.18-SNAPSHOT'
 }
-
-apply plugin: 'net.minecraftforge.gradle.liteloader'
-apply plugin: 'org.spongepowered.mixin'
 
 group = 'dev.bulletcarpet'
-version = '0.3.0'
-sourceCompatibility = targetCompatibility = '1.8'
-
-minecraft {
-    version = '1.12.2'
-    mappings = 'stable_39'
-}
-
-def instanceModsDir = file(project.findProperty('instanceModsDir') ?: "${System.getProperty('user.home')}/.local/share/PrismLauncher/instances/1.12.2-ai-masabehavior/minecraft/mods/1.12.2")
-def stageForDeobfuscation = { String artifact, String version ->
-    File inputFile = new File(instanceModsDir, "${artifact}-liteloader-1.12.2-${version}.litemod")
-    if (!inputFile.isFile()) {
-        throw new GradleException("Expected ${artifact} ${version} in ${instanceModsDir}; set -PinstanceModsDir if needed")
-    }
-    File path = file("$buildDir/local-maven/dev/masa/$artifact/$version")
-    path.mkdirs()
-    copy {
-        from inputFile
-        into path
-        rename { "${artifact}-${version}.jar" }
-    }
-    new File(path, "${artifact}-${version}.pom").text = """<project><modelVersion>4.0.0</modelVersion><groupId>dev.masa</groupId><artifactId>${artifact}</artifactId><version>${version}</version></project>"""
-}
-stageForDeobfuscation('malilib', '0.54.0')
-stageForDeobfuscation('litematica', '0.31.4')
+version = '0.4.0'
+base.archivesName = 'kisdecarpet-ornithe-1.12.2'
 
 repositories {
-    maven { url uri("$buildDir/local-maven") }
-    mavenCentral()
-}
-
-def gradleCacheDir = new File("${System.getProperty('user.home')}/.gradle/caches/modules-2/files-2.1")
-def cachedJar = { String group, String artifact, String ver ->
-    File verDir = new File(gradleCacheDir, "${group}/${artifact}/${ver}")
-    File found = null
-    if (verDir.isDirectory()) {
-        verDir.eachFileRecurse { f ->
-            if (f.isFile() && f.name == "${artifact}-${ver}.jar") found = f
+    // MaLiLib and Litematica are only on masa's site, which is not a Maven repository
+    exclusiveContent {
+        forRepository {
+            ivy {
+                url = 'https://masa.dy.fi/mcmods'
+                patternLayout { artifact '[module]/[module]-[revision].jar' }
+                metadataSources { artifact() }
+            }
         }
+        filter { includeGroup 'masa' }
     }
-    if (found == null) {
-        throw new GradleException("Expected cached WorldEdit dependency ${group}:${artifact}:${ver} under ${verDir}")
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
     }
-    return found
 }
 
-configurations {
-    worldeditBundle
-    compile.extendsFrom worldeditBundle
-}
+// masa's Ornithe mods use the names of generation 1
+ploceus.setIntermediaryGeneration(1)
 
 dependencies {
-    deobfCompile 'dev.masa:malilib:0.54.0'
-    deobfCompile 'dev.masa:litematica:0.31.4'
-    worldeditBundle files(
-        cachedJar('com.sk89q.worldedit', 'worldedit-core', '6.1'),
-        cachedJar('de.schlichtherle', 'truezip', '6.8.3'),
-        cachedJar('rhino', 'js', '1.7R2'),
-        cachedJar('org.yaml', 'snakeyaml', '1.9'),
-        cachedJar('com.thoughtworks.paranamer', 'paranamer', '2.6'),
-        cachedJar('com.sk89q.lib', 'jlibnoise', '1.0.0'),
-        cachedJar('com.sk89q', 'jchronic', '0.2.4a')
-    )
+    minecraft 'com.mojang:minecraft:1.12.2'
+    modImplementation 'net.fabricmc:fabric-loader:0.19.3'
+    exceptions ploceus.raven('1')
+    signatures ploceus.sparrow('1')
+    mappings ploceus.featherMappings('31')
+    ploceus.dependOsl('0.16.3')
+    modImplementation 'masa:malilib:ornithe-1.12.2-0.60.2'
+    modImplementation 'masa:litematica:ornithe-1.12.2-0.40.1'
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 }
 
-sourceSets.main.refMap = 'mixins.bulletcarpet.refmap.json'
-
-mixin {
-    defaultObfuscationEnv notch
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
 }
 
-litemod {
-    json {
-        name = 'kisdecarpet'
-        displayName = 'Kisde-Carpet'
-        mcversion = '1.12.2'
-        dependsOn = ['malilib', 'litematica']
-        mixinConfigs += 'mixins.bulletcarpet.json'
-    }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 8
+}
+
+configurations { worldedit }
+configurations.implementation.extendsFrom configurations.worldedit
+
+dependencies {
+    // WorldEdit 6.1 with its libraries, for the singleplayer commands
+    worldedit files('libs/worldedit-6.1-bundle.jar')
 }
 
 jar {
-    archiveName = 'Kisde-Carpet.litemod'
-    from litemod.outputs
-    from {
-        configurations.worldeditBundle.collect { it.isDirectory() ? it : zipTree(it) }
-    }
-    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/LICENSE*', 'META-INF/NOTICE*'
+    from { configurations.worldedit.collect { zipTree(it) } }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/fml_cache_*'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-task scoreboardOrderCheck(type: JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    main = 'dev.bulletcarpet.SidebarScoreOrderCheck'
+// The checks use sun.misc.Unsafe, which --release 8 hides
+tasks.named('compileTestJava') {
+    options.release = null
+    sourceCompatibility = targetCompatibility = '8'
 }
 
-task sharedSchematicValidationCheck(type: JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    main = 'dev.bulletcarpet.SharedSchematicValidationCheck'
-    workingDir = file("$buildDir/checks/shared-schematic")
-    doFirst { workingDir.mkdirs() }
+// Minecraft's classes reach into each other's protected members once the readable names split them into packages. Fabric
+// repairs that at launch; the checks run without Fabric, so they get a copy of the game with every member public.
+def openMinecraft = tasks.register('openMinecraft') {
+    def output = layout.buildDirectory.file('checks/minecraft-open.jar')
+    outputs.file(output)
+    doLast {
+        def input = sourceSets.test.runtimeClasspath.files.find { it.name.startsWith('minecraft-merged') }
+        new java.util.zip.ZipFile(input).withCloseable { zip ->
+            new java.util.zip.ZipOutputStream(output.get().asFile.newOutputStream()).withCloseable { out ->
+                zip.entries().findAll { it.name.endsWith('.class') }.each { entry ->
+                    def reader = new org.objectweb.asm.ClassReader(zip.getInputStream(entry).bytes)
+                    def node = new org.objectweb.asm.tree.ClassNode()
+                    reader.accept(node, 0)
+                    def open = { int access -> (access & ~7) | 1 }
+                    node.access = open(node.access)
+                    node.fields.each { it.access = open(it.access) }
+                    node.methods.findAll { !(it.access & 2) }.each { it.access = open(it.access) }
+                    def writer = new org.objectweb.asm.ClassWriter(0)
+                    node.accept(writer)
+                    out.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                    out.write(writer.toByteArray())
+                }
+            }
+        }
+    }
 }
 
-task anvilCheck(type: JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    main = 'dev.bulletcarpet.AnvilSyncCheck'
+// Each check is a plain main class that throws when something is wrong; SharedSchematicValidation also runs CaptureHeartbeat
+['SidebarScoreOrder', 'SharedSchematicValidation', 'AnvilSync', 'InventoryCamera', 'CaptureEntities', 'RidingEntitySummon', 'SingleplayerCarpetEngine'].each { name ->
+    def check = tasks.register("check${name}", JavaExec) {
+        dependsOn openMinecraft
+        classpath = files(openMinecraft) + sourceSets.test.runtimeClasspath
+        mainClass = "dev.bulletcarpet.${name}Check"
+        workingDir = layout.buildDirectory.dir("checks/${name}").get().asFile
+        doFirst { workingDir.mkdirs() }
+    }
+    tasks.named('check') { dependsOn check }
 }
-
-task inventoryPreviewCheck(type: JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    main = 'dev.bulletcarpet.InventoryCameraCheck'
-}
-
-task captureEntitiesCheck(type: JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    main = 'dev.bulletcarpet.CaptureEntitiesCheck'
-}
-
-task ridingEntitySummonCheck(type: JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    main = 'dev.bulletcarpet.RidingEntitySummonCheck'
-}
-
-task singleplayerCarpetCheck(type: JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    main = 'dev.bulletcarpet.SingleplayerCarpetEngineCheck'
-}
+tasks.named('test') { enabled = false }

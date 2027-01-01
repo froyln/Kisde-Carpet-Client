@@ -1,14 +1,13 @@
 package dev.bulletcarpet.singleplayer.helpers;
 
+import net.minecraft.entity.Entities;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityList;
-import net.minecraft.entity.EntityLiving;
-import net.minecraft.entity.item.EntityBoat;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.item.EntityMinecart;
-import net.minecraft.entity.item.EntityXPOrb;
-import net.minecraft.util.ResourceLocation;
-
+import net.minecraft.entity.ExperienceOrbEntity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.living.mob.MobEntity;
+import net.minecraft.entity.vehicle.BoatEntity;
+import net.minecraft.entity.vehicle.MinecartEntity;
+import net.minecraft.resource.Identifier;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -58,15 +57,15 @@ public final class LifeTimeTrackerHelper {
     }
 
     public static boolean isTrackable(Entity entity) {
-        return entity instanceof EntityLiving
-                || entity instanceof EntityItem
-                || entity instanceof EntityXPOrb
-                || entity instanceof EntityBoat
-                || entity instanceof EntityMinecart;
+        return entity instanceof MobEntity
+                || entity instanceof ItemEntity
+                || entity instanceof ExperienceOrbEntity
+                || entity instanceof BoatEntity
+                || entity instanceof MinecartEntity;
     }
 
     public static String keyFor(Entity entity) {
-        ResourceLocation key = EntityList.getKey(entity);
+        Identifier key = Entities.getKey(entity);
         return key != null ? key.getPath() : entity.getClass().getSimpleName().toLowerCase();
     }
 
@@ -74,7 +73,7 @@ public final class LifeTimeTrackerHelper {
         if (!tracking || entity == null || !isTrackable(entity)) {
             return;
         }
-        SPAWN_TICKS.put(entity.getEntityId(), tick);
+        SPAWN_TICKS.put(entity.getNetworkId(), tick);
         STATS.computeIfAbsent(keyFor(entity), k -> new EntityStats()).spawned++;
     }
 
@@ -82,7 +81,7 @@ public final class LifeTimeTrackerHelper {
         if (!tracking || entity == null || !isTrackable(entity)) {
             return;
         }
-        Long born = SPAWN_TICKS.remove(entity.getEntityId());
+        Long born = SPAWN_TICKS.remove(entity.getNetworkId());
         if (born == null) {
             return;
         }

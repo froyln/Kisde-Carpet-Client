@@ -2,27 +2,27 @@ package dev.bulletcarpet.mixin;
 
 import dev.bulletcarpet.SidebarScoreOrder;
 import java.util.Collection;
-import net.minecraft.client.gui.GuiIngame;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.scoreboard.Score;
-import net.minecraft.scoreboard.ScoreObjective;
-import net.minecraft.scoreboard.Team;
+import net.minecraft.client.gui.GameGui;
+import net.minecraft.client.render.Window;
 import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.scoreboard.ScoreboardScore;
+import net.minecraft.scoreboard.team.AbstractTeam;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(GuiIngame.class)
+@Mixin(GameGui.class)
 public abstract class GuiIngameScoreboardMixin {
-    @Redirect(method = "renderScoreboard", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/scoreboard/ScorePlayerTeam;formatPlayerName(Lnet/minecraft/scoreboard/Team;Ljava/lang/String;)Ljava/lang/String;"), require = 2)
-    private String kisde$boldTotal(Team team, String name, ScoreObjective objective, ScaledResolution resolution) {
+    @Redirect(method = "renderScoreboardObjective", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/scoreboard/team/Team;getMemberDisplayName(Lnet/minecraft/scoreboard/team/AbstractTeam;Ljava/lang/String;)Ljava/lang/String;"), require = 2)
+    private String kisde$boldTotal(AbstractTeam team, String name, ScoreboardObjective objective, Window resolution) {
         return SidebarScoreOrder.formatName(objective, team, name);
     }
 
-    @Redirect(method = "renderScoreboard", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/scoreboard/Scoreboard;getSortedScores(Lnet/minecraft/scoreboard/ScoreObjective;)Ljava/util/Collection;"))
-    private Collection<Score> kisde$totalOnTop(Scoreboard scoreboard, ScoreObjective objective) {
-        return SidebarScoreOrder.totalOnTop(objective, scoreboard.getSortedScores(objective));
+    @Redirect(method = "renderScoreboardObjective", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/scoreboard/Scoreboard;getScores(Lnet/minecraft/scoreboard/ScoreboardObjective;)Ljava/util/Collection;"))
+    private Collection<ScoreboardScore> kisde$totalOnTop(Scoreboard scoreboard, ScoreboardObjective objective) {
+        return SidebarScoreOrder.totalOnTop(objective, scoreboard.getScores(objective));
     }
 }

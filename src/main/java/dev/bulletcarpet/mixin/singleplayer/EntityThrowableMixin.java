@@ -2,10 +2,10 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.projectile.EntityThrowable;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.projectile.ThrownEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,10 +14,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.UUID;
 
-@Mixin(EntityThrowable.class)
+@Mixin(ThrownEntity.class)
 public abstract class EntityThrowableMixin extends Entity {
     @Shadow
-    protected EntityLivingBase thrower;
+    protected LivingEntity thrower;
 
     @Shadow
     private String throwerName;
@@ -26,11 +26,11 @@ public abstract class EntityThrowableMixin extends Entity {
         super(worldIn);
     }
 
-    @Inject(method = "getThrower()Lnet/minecraft/entity/EntityLivingBase;", at = @At("HEAD"))
-    private void kisde$fixedPearlBugs(CallbackInfoReturnable<EntityLivingBase> cir) {
+    @Inject(method = "getThrower()Lnet/minecraft/entity/living/LivingEntity;", at = @At("HEAD"))
+    private void kisde$fixedPearlBugs(CallbackInfoReturnable<LivingEntity> cir) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 || !SingleplayerCarpetSettings.fixedPearlBugs
-                || !(this.world instanceof WorldServer)) {
+                || !(this.world instanceof ServerWorld)) {
             return;
         }
         if (this.throwerName == null) {
@@ -40,8 +40,8 @@ public abstract class EntityThrowableMixin extends Entity {
             this.throwerName = this.thrower.getName();
         }
         try {
-            Entity entity = ((WorldServer) this.world).getEntityFromUuid(UUID.fromString(this.throwerName));
-            if (!this.world.playerEntities.contains(entity)) {
+            Entity entity = ((ServerWorld) this.world).getEntity(UUID.fromString(this.throwerName));
+            if (!this.world.players.contains(entity)) {
                 this.thrower = null;
             }
         } catch (IllegalArgumentException ignored) {

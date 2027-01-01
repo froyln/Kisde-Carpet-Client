@@ -2,22 +2,22 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.nbt.NBTSizeTracker;
-import net.minecraft.network.PacketBuffer;
+import net.minecraft.nbt.NbtReadLimiter;
+import net.minecraft.network.PacketByteBuf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(PacketBuffer.class)
+@Mixin(PacketByteBuf.class)
 public abstract class PacketBufferBookBanMixin {
     @Redirect(
-            method = "readCompoundTag()Lnet/minecraft/nbt/NBTTagCompound;",
-            at = @At(value = "NEW", target = "net/minecraft/nbt/NBTSizeTracker")
+            method = "readNbtCompound()Lnet/minecraft/nbt/NbtCompound;",
+            at = @At(value = "NEW", target = "net/minecraft/nbt/NbtReadLimiter")
     )
-    private NBTSizeTracker kisde$disableBookBan(long max) {
+    private NbtReadLimiter kisde$disableBookBan(long max) {
         if (SingleplayerCarpetServer.getActiveServer() != null && SingleplayerCarpetSettings.disableBookBan) {
-            return NBTSizeTracker.INFINITE;
+            return NbtReadLimiter.UNLIMITED;
         }
-        return new NBTSizeTracker(max);
+        return new NbtReadLimiter(max);
     }
 }

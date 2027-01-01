@@ -4,24 +4,21 @@ import dev.bulletcarpet.LiteModBulletCarpet;
 import dev.bulletcarpet.AssistedPasteLifecycle;
 import dev.bulletcarpet.AssistedPasteTask;
 import dev.bulletcarpet.SchematicWorldAccess;
-import fi.dy.masa.litematica.scheduler.tasks.TaskPasteSchematicPerChunkCommand;
-import fi.dy.masa.litematica.world.WorldSchematic;
-import fi.dy.masa.malilib.util.position.IntBoundingBox;
 import io.netty.buffer.Unpooled;
 import net.minecraft.block.Block;
-import net.minecraft.block.properties.IProperty;
-import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.network.play.client.CPacketCustomPayload;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.packet.c2s.play.CustomPayloadC2SPacket;
+import net.minecraft.resource.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.block.state.property.Property;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -32,6 +29,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.concurrent.atomic.AtomicLong;
+import litematica.scheduler.tasks.TaskPasteSchematicPerChunkCommand;
+import litematica.world.WorldSchematic;
+import malilib.util.position.IntBoundingBox;
 
 @Mixin(value = TaskPasteSchematicPerChunkCommand.class, remap = false)
 public abstract class TaskPasteSchematicPerChunkCommandMixin implements AssistedPasteTask {
@@ -51,13 +51,13 @@ public abstract class TaskPasteSchematicPerChunkCommandMixin implements Assisted
     @Shadow private int currentIndex;
     @Shadow private int boxVolume;
     @Shadow private boolean boxInProgress;
-    @Shadow private void summonEntities(IntBoundingBox box, WorldSchematic schematic, EntityPlayerSP sender) {
+    @Shadow private void summonEntities(IntBoundingBox box, WorldSchematic schematic, LocalClientPlayerEntity sender) {
         throw new AssertionError();
     }
 
     @Inject(method = "processBox", at = @At("HEAD"), cancellable = true)
-    private void bulletcarpet$pasteServerBlockEntities(ChunkPos chunk, IntBoundingBox box, WorldSchematic schematic, WorldClient clientWorld, EntityPlayerSP sender, CallbackInfoReturnable<Boolean> cir) {
-        Minecraft mc = Minecraft.getMinecraft();
+    private void bulletcarpet$pasteServerBlockEntities(ChunkPos chunk, IntBoundingBox box, WorldSchematic schematic, ClientWorld clientWorld, LocalClientPlayerEntity sender, CallbackInfoReturnable<Boolean> cir) {
+        Minecraft mc = Minecraft.getInstance();
         if (!LiteModBulletCarpet.isAssistedPasteEnabled() || mc.isSingleplayer() || mc.player == null) return;
         if (!this.boxInProgress) {
             if (this.bulletcarpet$operation == 0) {
@@ -71,25 +71,25 @@ public abstract class TaskPasteSchematicPerChunkCommandMixin implements Assisted
             this.currentIndex = 0;
             this.boxInProgress = true;
         }
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.Mutable pos = new BlockPos.Mutable();
         while (this.currentIndex < this.boxVolume) {
-            pos.setPos(this.currentX, this.currentY, this.currentZ);
+            pos.set(this.currentX, this.currentY, this.currentZ);
             this.advance(box);
-            IBlockState source = SchematicWorldAccess.getBlockState(schematic, pos);
-            IBlockState destination = clientWorld.getBlockState(pos);
+            BlockState source = SchematicWorldAccess.getBlockState(schematic, pos);
+            BlockState destination = clientWorld.getBlockState(pos);
             if (source.getMaterial() == Material.AIR && destination.getMaterial() == Material.AIR) continue;
-            IBlockState state = source.getBlock().getStateFromMeta(source.getBlock().getMetaFromState(source));
+            BlockState state = source.getBlock().getStateFromMetadata(source.getBlock().getMetadataFromState(source));
             TaskPasteSchematicPerChunkBaseAccessor task = (TaskPasteSchematicPerChunkBaseAccessor) this;
             if (task.bulletcarpet$getChangedBlockOnly() && destination == state &&
                     SchematicWorldAccess.getTileEntity(schematic, pos) == null) continue;
-            if (task.bulletcarpet$getReplaceBehavior() == fi.dy.masa.litematica.util.ReplaceBehavior.NONE && destination.getMaterial() != Material.AIR) continue;
-            if (task.bulletcarpet$getReplaceBehavior() == fi.dy.masa.litematica.util.ReplaceBehavior.WITH_NON_AIR && source.getMaterial() == Material.AIR) continue;
+            if (task.bulletcarpet$getReplaceBehavior() == litematica.util.value.ReplaceBehavior.NONE && destination.getMaterial() != Material.AIR) continue;
+            if (task.bulletcarpet$getReplaceBehavior() == litematica.util.value.ReplaceBehavior.WITH_NON_AIR && source.getMaterial() == Material.AIR) continue;
             try {
                 this.sendBlock(mc.player, schematic, pos, state);
                 this.sentCommandsThisTick++;
                 this.sentCommandsTotal++;
             } catch (Exception e) {
-                mc.player.sendMessage(new net.minecraft.util.text.TextComponentString("[Kisde-Carpet] Assisted paste stopped: " + e.getMessage()));
+                mc.player.sendMessage(new net.minecraft.text.LiteralText("[Kisde-Carpet] Assisted paste stopped: " + e.getMessage()));
                 ((TaskPasteSchematicPerChunkCommand) (Object) this).stop();
                 cir.setReturnValue(true);
                 return;
@@ -105,22 +105,22 @@ public abstract class TaskPasteSchematicPerChunkCommandMixin implements Assisted
     }
 
     @Inject(method = "summonEntities", at = @At("HEAD"), cancellable = true, remap = false)
-    private void bulletcarpet$keepRidingGroups(IntBoundingBox box, WorldSchematic schematic, EntityPlayerSP sender, CallbackInfo ci) {
-        if (!LiteModBulletCarpet.isAssistedPasteEnabled() || Minecraft.getMinecraft().isSingleplayer()) return;
+    private void bulletcarpet$keepRidingGroups(IntBoundingBox box, WorldSchematic schematic, LocalClientPlayerEntity sender, CallbackInfo ci) {
+        if (!LiteModBulletCarpet.isAssistedPasteEnabled() || Minecraft.getInstance().isSingleplayer()) return;
         ci.cancel();
         try {
-            net.minecraft.util.math.AxisAlignedBB bounds = new net.minecraft.util.math.AxisAlignedBB(
+            net.minecraft.util.math.Box bounds = new net.minecraft.util.math.Box(
                     box.minX, box.minY, box.minZ, box.maxX + 1.0, box.maxY + 1.0, box.maxZ + 1.0);
             for (net.minecraft.entity.Entity entity : SchematicWorldAccess.getEntities(schematic, bounds)) {
-                if (this.bulletcarpet$summonedRoots.contains(entity.getUniqueID())) continue;
+                if (this.bulletcarpet$summonedRoots.contains(entity.getUuid())) continue;
                 String command = dev.bulletcarpet.RidingEntitySummon.command(entity);
                 if (command != null) {
-                    sender.sendChatMessage(command);
-                    this.bulletcarpet$summonedRoots.add(entity.getUniqueID());
+                    sender.sendChat(command);
+                    this.bulletcarpet$summonedRoots.add(entity.getUuid());
                 }
             }
         } catch (IllegalArgumentException e) {
-            sender.sendMessage(new net.minecraft.util.text.TextComponentString("[Kisde-Carpet] Entity paste stopped: " + e.getMessage()));
+            sender.sendMessage(new net.minecraft.text.LiteralText("[Kisde-Carpet] Entity paste stopped: " + e.getMessage()));
             ((TaskPasteSchematicPerChunkCommand) (Object) this).stop();
         }
     }
@@ -129,8 +129,8 @@ public abstract class TaskPasteSchematicPerChunkCommandMixin implements Assisted
     private void bulletcarpet$completeOperation(CallbackInfoReturnable<Boolean> cir) {
         if (Boolean.TRUE.equals(cir.getReturnValue()) && this.bulletcarpet$operation != 0 && !this.bulletcarpet$operationClosed) {
             if (this.bulletcarpet$sequence == 0) {
-                Minecraft mc = Minecraft.getMinecraft();
-                if (mc.player != null) mc.player.sendMessage(new net.minecraft.util.text.TextComponentString("[Kisde-Carpet] No blocks matched the paste replacement and layer settings (0 updates)."));
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.player != null) mc.player.sendMessage(new net.minecraft.text.LiteralText("[Kisde-Carpet] No blocks matched the paste replacement and layer settings (0 updates)."));
             } else {
                 this.sendControl("Complete");
             }
@@ -166,28 +166,28 @@ public abstract class TaskPasteSchematicPerChunkCommandMixin implements Assisted
         this.currentIndex++;
     }
 
-    private void sendBlock(EntityPlayerSP player, WorldSchematic world, BlockPos pos, IBlockState state) throws Exception {
-        NBTTagCompound request = new NBTTagCompound();
-        request.setInteger("x", pos.getX());
-        request.setInteger("y", pos.getY());
-        request.setInteger("z", pos.getZ());
-        request.setLong("Operation", this.bulletcarpet$operation);
-        request.setInteger("Sequence", this.bulletcarpet$sequence);
-        request.setInteger("Dimension", player.dimension);
-        request.setTag("BlockState", writeState(state));
-        TileEntity tile = SchematicWorldAccess.getTileEntity(world, pos);
+    private void sendBlock(LocalClientPlayerEntity player, WorldSchematic world, BlockPos pos, BlockState state) throws Exception {
+        NbtCompound request = new NbtCompound();
+        request.putInt("x", pos.getX());
+        request.putInt("y", pos.getY());
+        request.putInt("z", pos.getZ());
+        request.putLong("Operation", this.bulletcarpet$operation);
+        request.putInt("Sequence", this.bulletcarpet$sequence);
+        request.putInt("Dimension", player.dimension);
+        request.put("BlockState", writeState(state));
+        BlockEntity tile = SchematicWorldAccess.getTileEntity(world, pos);
         if (tile != null) {
-            NBTTagCompound tag = tile.writeToNBT(new NBTTagCompound());
+            NbtCompound tag = tile.writeNbt(new NbtCompound());
             if (!LiteModBulletCarpet.canPasteInventories()) {
-                tag.removeTag("Items");
-                tag.removeTag("LootTable");
-                tag.removeTag("LootTableSeed");
+                tag.remove("Items");
+                tag.remove("LootTable");
+                tag.remove("LootTableSeed");
             }
-            request.setTag("BlockEntity", tag);
+            request.put("BlockEntity", tag);
         }
-        PacketBuffer data = new PacketBuffer(Unpooled.buffer());
+        PacketByteBuf data = new PacketByteBuf(Unpooled.buffer());
         try {
-            data.writeCompoundTag(request);
+            data.writeNbtCompound(request);
             if (data.writerIndex() > MAX_REQUEST_BYTES) throw new IllegalArgumentException("block data exceeds the plugin packet limit");
             sendSplit(player, data);
             this.bulletcarpet$sequence++;
@@ -198,48 +198,48 @@ public abstract class TaskPasteSchematicPerChunkCommandMixin implements Assisted
 
     @Unique
     private void sendControl(String action) {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.player == null || mc.player.connection == null) return;
-        NBTTagCompound request = new NBTTagCompound();
-        request.setString("Action", action);
-        request.setLong("Operation", this.bulletcarpet$operation);
-        request.setInteger("Sequence", this.bulletcarpet$sequence);
-        PacketBuffer data = new PacketBuffer(Unpooled.buffer());
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.networkHandler == null) return;
+        NbtCompound request = new NbtCompound();
+        request.putString("Action", action);
+        request.putLong("Operation", this.bulletcarpet$operation);
+        request.putInt("Sequence", this.bulletcarpet$sequence);
+        PacketByteBuf data = new PacketByteBuf(Unpooled.buffer());
         try {
-            data.writeCompoundTag(request);
+            data.writeNbtCompound(request);
             sendSplit(mc.player, data);
         } catch (RuntimeException ignored) {
             if (data.refCnt() > 0) data.release();
         }
     }
 
-    private static void sendSplit(EntityPlayerSP player, PacketBuffer data) {
+    private static void sendSplit(LocalClientPlayerEntity player, PacketByteBuf data) {
         int length = data.writerIndex();
         data.resetReaderIndex();
         for (int offset = 0; offset < length; offset += 32762) {
             int slice = Math.min(length - offset, 32762);
-            PacketBuffer fragment = new PacketBuffer(Unpooled.buffer(slice + 5));
+            PacketByteBuf fragment = new PacketByteBuf(Unpooled.buffer(slice + 5));
             if (offset == 0) fragment.writeVarInt(length);
             fragment.writeBytes(data, slice);
-            player.connection.sendPacket(new CPacketCustomPayload("bulletcarpet:paste", fragment));
+            player.networkHandler.sendPacket(new CustomPayloadC2SPacket("bulletcarpet:paste", fragment));
         }
     }
 
-    private static NBTTagCompound writeState(IBlockState state) {
-        ResourceLocation name = Block.REGISTRY.getNameForObject(state.getBlock());
+    private static NbtCompound writeState(BlockState state) {
+        Identifier name = Block.REGISTRY.getKey(state.getBlock());
         if (name == null) throw new IllegalArgumentException("block has no registry name");
-        NBTTagCompound tag = new NBTTagCompound();
-        tag.setString("Name", name.toString());
-        if (!state.getProperties().isEmpty()) {
-            NBTTagCompound properties = new NBTTagCompound();
-            for (IProperty<?> property : state.getProperties().keySet()) properties.setString(property.getName(), propertyValue(state, property));
-            tag.setTag("Properties", properties);
+        NbtCompound tag = new NbtCompound();
+        tag.putString("Name", name.toString());
+        if (!state.values().isEmpty()) {
+            NbtCompound properties = new NbtCompound();
+            for (Property<?> property : state.values().keySet()) properties.putString(property.getName(), propertyValue(state, property));
+            tag.put("Properties", properties);
         }
         return tag;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static String propertyValue(IBlockState state, IProperty property) {
-        return property.getName(state.getValue(property));
+    private static String propertyValue(BlockState state, Property property) {
+        return property.getName(state.get(property));
     }
 }

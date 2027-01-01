@@ -4,16 +4,15 @@ import dev.bulletcarpet.mixin.singleplayer.BlockPropertiesInvoker;
 import dev.bulletcarpet.mixin.singleplayer.WorldScheduleAccessor;
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
 import dev.bulletcarpet.singleplayer.helpers.CarpetClientConfigBridge;
-import net.minecraft.block.BlockFalling;
-import net.minecraft.command.ICommandSender;
+import net.minecraft.Bootstrap;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.FallingBlock;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Bootstrap;
+import net.minecraft.entity.living.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
-
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
@@ -1358,7 +1357,7 @@ public final class SingleplayerCarpetSettings {
         if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
             return false;
         }
-        BlockFalling.fallInstantly = Boolean.parseBoolean(value);
+        FallingBlock.fallImmediately = Boolean.parseBoolean(value);
         return true;
     }
 
@@ -1376,7 +1375,7 @@ public final class SingleplayerCarpetSettings {
         if (server == null || server.worlds == null) {
             return;
         }
-        for (WorldServer world : server.worlds) {
+        for (ServerWorld world : server.worlds) {
             if (world != null) {
                 ((WorldScheduleAccessor) world).kisde$setScheduledUpdatesAreImmediate(immediate);
             }
@@ -1409,8 +1408,8 @@ public final class SingleplayerCarpetSettings {
                 return false;
             }
             if (parsed >= 2 && SingleplayerCarpetServer.getActiveServer() != null
-                    && SingleplayerCarpetServer.getActiveServer().getPlayerList() != null) {
-                SingleplayerCarpetServer.getActiveServer().getPlayerList().setViewDistance(parsed);
+                    && SingleplayerCarpetServer.getActiveServer().getPlayerManager() != null) {
+                SingleplayerCarpetServer.getActiveServer().getPlayerManager().updateViewDistance(parsed);
             }
             return true;
         } catch (NumberFormatException e) {
@@ -1419,7 +1418,7 @@ public final class SingleplayerCarpetSettings {
     }
 
     private static void applyFlyingMachineTransparent(boolean transparent) {
-        if (!Bootstrap.isRegistered()) {
+        if (!Bootstrap.isInitialized()) {
             return;
         }
         int opacity = transparent ? 0 : 255;
@@ -1435,7 +1434,7 @@ public final class SingleplayerCarpetSettings {
     }
 
     private static void applySpongeRandom(boolean randomTick) {
-        if (!Bootstrap.isRegistered()) {
+        if (!Bootstrap.isInitialized()) {
             return;
         }
         if (Blocks.SPONGE != null) {
@@ -1548,7 +1547,7 @@ public final class SingleplayerCarpetSettings {
         for (ParsedRule rule : RULES_BY_LOWER.values()) {
             rule.resetToDefault();
         }
-        BlockFalling.fallInstantly = false;
+        FallingBlock.fallImmediately = false;
         applyInstantScheduling(false);
         applyFlyingMachineTransparent(false);
         applySpongeRandom(false);
@@ -1583,21 +1582,21 @@ public final class SingleplayerCarpetSettings {
         if (world == null) {
             return false;
         }
-        if (!world.isRemote) {
-            return SingleplayerCarpetServer.isActiveFor(world.getMinecraftServer());
+        if (!world.isClient) {
+            return SingleplayerCarpetServer.isActiveFor(world.getServer());
         }
         return SingleplayerCarpetServer.isActiveForClient();
     }
 
     public static boolean isActiveForServerWorld(World world) {
-        return world != null && !world.isRemote && SingleplayerCarpetServer.isActiveFor(world.getMinecraftServer());
+        return world != null && !world.isClient && SingleplayerCarpetServer.isActiveFor(world.getServer());
     }
 
     public static boolean isActiveForClient() {
         return SingleplayerCarpetServer.isActiveForClient();
     }
 
-    public static boolean commandPermitted(String ruleName, ICommandSender sender) {
+    public static boolean commandPermitted(String ruleName, CommandSource sender) {
         ParsedRule rule = getRule(ruleName);
         if (rule == null) {
             return false;
@@ -1621,24 +1620,24 @@ public final class SingleplayerCarpetSettings {
     }
 
     public static boolean ignoresPortal(Entity entity) {
-        if (!(entity instanceof EntityPlayer)) {
+        if (!(entity instanceof PlayerEntity)) {
             return false;
         }
-        EntityPlayer player = (EntityPlayer) entity;
+        PlayerEntity player = (PlayerEntity) entity;
         return isActiveForWorld(player.world)
                 && creativeNoClipNoPortals
                 && player.isCreative()
-                && player.capabilities.isFlying;
+                && player.abilities.flying;
     }
 
     public static boolean hasCreativeNoClipNoEntityCollision(Entity entity) {
-        if (!(entity instanceof EntityPlayer)) {
+        if (!(entity instanceof PlayerEntity)) {
             return false;
         }
-        EntityPlayer player = (EntityPlayer) entity;
+        PlayerEntity player = (PlayerEntity) entity;
         return isActiveForWorld(player.world)
                 && creativeNoClipNoEntityCollision
                 && player.isCreative()
-                && player.capabilities.isFlying;
+                && player.abilities.flying;
     }
 }

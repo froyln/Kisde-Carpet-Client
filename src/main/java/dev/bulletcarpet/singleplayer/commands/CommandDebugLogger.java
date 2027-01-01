@@ -2,20 +2,20 @@ package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.helpers.LifeTimeTrackerHelper;
 import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.text.LiteralText;
 
-public class CommandDebugLogger extends CommandBase {
+public class CommandDebugLogger extends AbstractCommand {
     @Override
     public String getName() {
         return "debuglogger";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/debuglogger";
     }
 
@@ -25,8 +25,8 @@ public class CommandDebugLogger extends CommandBase {
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-        sender.sendMessage(new TextComponentString(String.format(
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
+        sender.sendMessage(new LiteralText(String.format(
                 "Debug loggers | TickRate=%.1f TPS (frozen=%s, warpLeft=%d) | LifeTime tracking=%s (%d entity types)",
                 TickSpeedHelper.tickrate,
                 TickSpeedHelper.isPaused,

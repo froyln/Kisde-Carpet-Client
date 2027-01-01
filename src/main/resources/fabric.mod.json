@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "kisdecarpet",
+  "version": "${version}",
+  "name": "Kisde-Carpet",
+  "description": "Client side of Kisde-Carpet, with its rules in singleplayer",
+  "authors": [
+    "froyln"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client-init": [
+      "dev.bulletcarpet.LiteModBulletCarpet"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "mixins.bulletcarpet.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "minecraft": "1.12.x",
+    "osl-entrypoints": "*",
+    "malilib": ">=0.60.2",
+    "litematica": ">=0.40.1"
+  }
+}

@@ -65,11 +65,11 @@ import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import dev.bulletcarpet.singleplayer.worldedit.WorldEditBridge;
 import net.minecraft.client.Minecraft;
-import net.minecraft.command.CommandHandler;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.handler.CommandRegistry;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.world.GameType;
+import net.minecraft.world.GameMode;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -92,72 +92,72 @@ public final class SingleplayerCarpetServer {
 
     public static void onServerStarted(IntegratedServer server) {
         activeServer = server;
-        Path confFile = server.getActiveAnvilConverter()
-                .getFile(server.getFolderName(), "carpet.conf").toPath();
+        Path confFile = server.getWorldStorageSource()
+                .getFile(server.getWorldSaveName(), "carpet.conf").toPath();
         try {
             SingleplayerCarpetSettings.loadFromConf(confFile);
         } catch (IOException e) {
             LOGGER.error("Failed to load singleplayer carpet.conf from {}", confFile, e);
         }
         SingleplayerCarpetSettings.applyInstantScheduling(SingleplayerCarpetSettings.instantScheduling);
-        if (server.getCommandManager() instanceof CommandHandler) {
-            CommandHandler handler = (CommandHandler) server.getCommandManager();
-            handler.registerCommand(new CommandAutosave());
-            handler.registerCommand(new CommandBlockInfo());
-            handler.registerCommand(new CommandCameraMode("c", GameType.SPECTATOR, true));
-            handler.registerCommand(new CommandCameraMode("s", GameType.SURVIVAL, false));
-            handler.registerCommand(new CommandCarpet());
-            handler.registerCommand(new CommandChunk());
-            handler.registerCommand(new CommandCluster());
-            handler.registerCommand(new CommandColon());
-            handler.registerCommand(new CommandControlPlayer());
-            handler.registerCommand(new CommandCounter());
-            handler.registerCommand(new CommandDebugCarpet());
-            handler.registerCommand(new CommandDebugLogger());
-            handler.registerCommand(new CommandDigAll());
-            handler.registerCommand(new CommandDistance());
-            handler.registerCommand(new CommandEnderchest());
-            handler.registerCommand(new CommandEntityInfo());
-            handler.registerCommand(new CommandFeel());
-            handler.registerCommand(new CommandFillBiome());
-            handler.registerCommand(new CommandGM("gmc", GameType.CREATIVE));
-            handler.registerCommand(new CommandGM("gms", GameType.SURVIVAL));
-            handler.registerCommand(new CommandGM("gma", GameType.ADVENTURE));
-            handler.registerCommand(new CommandGM("gmsp", GameType.SPECTATOR));
-            handler.registerCommand(new CommandGolem());
-            handler.registerCommand(new CommandGrow());
-            handler.registerCommand(new CommandHat());
-            handler.registerCommand(new CommandInventory());
-            handler.registerCommand(new CommandLagSpike());
-            handler.registerCommand(new CommandLazyChunkBehavior());
-            handler.registerCommand(new CommandLifeTime());
-            handler.registerCommand(new CommandLight());
-            handler.registerCommand(new CommandLoadedChunks());
-            handler.registerCommand(new CommandLog());
-            handler.registerCommand(new CommandMore());
-            handler.registerCommand(new CommandPalette());
-            handler.registerCommand(new CommandPerimeterInfo());
-            handler.registerCommand(new CommandPing());
-            handler.registerCommand(new CommandPlayer());
-            handler.registerCommand(new CommandProfile());
-            handler.registerCommand(new CommandRNG());
-            handler.registerCommand(new CommandRemoveEntity());
-            handler.registerCommand(new CommandRepopulate());
-            handler.registerCommand(new CommandScoreboardPublic());
-            handler.registerCommand(new CommandScoreboardStats());
-            handler.registerCommand(new CommandSpawn());
-            handler.registerCommand(new CommandStructure());
-            handler.registerCommand(new CommandSubscribe());
-            handler.registerCommand(new CommandSupplierCounter());
-            handler.registerCommand(new CommandTNT());
-            handler.registerCommand(new CommandTick());
-            handler.registerCommand(new CommandTickingArea());
-            handler.registerCommand(new CommandTicktimes());
-            handler.registerCommand(new CommandUnload());
-            handler.registerCommand(new CommandUnload13());
-            handler.registerCommand(new CommandVillage());
-            handler.registerCommand(new CommandWaypoint());
-            handler.registerCommand(new CommandZetBlock());
+        if (server.getCommandHandler() instanceof CommandRegistry) {
+            CommandRegistry handler = (CommandRegistry) server.getCommandHandler();
+            handler.register(new CommandAutosave());
+            handler.register(new CommandBlockInfo());
+            handler.register(new CommandCameraMode("c", GameMode.SPECTATOR, true));
+            handler.register(new CommandCameraMode("s", GameMode.SURVIVAL, false));
+            handler.register(new CommandCarpet());
+            handler.register(new CommandChunk());
+            handler.register(new CommandCluster());
+            handler.register(new CommandColon());
+            handler.register(new CommandControlPlayer());
+            handler.register(new CommandCounter());
+            handler.register(new CommandDebugCarpet());
+            handler.register(new CommandDebugLogger());
+            handler.register(new CommandDigAll());
+            handler.register(new CommandDistance());
+            handler.register(new CommandEnderchest());
+            handler.register(new CommandEntityInfo());
+            handler.register(new CommandFeel());
+            handler.register(new CommandFillBiome());
+            handler.register(new CommandGM("gmc", GameMode.CREATIVE));
+            handler.register(new CommandGM("gms", GameMode.SURVIVAL));
+            handler.register(new CommandGM("gma", GameMode.ADVENTURE));
+            handler.register(new CommandGM("gmsp", GameMode.SPECTATOR));
+            handler.register(new CommandGolem());
+            handler.register(new CommandGrow());
+            handler.register(new CommandHat());
+            handler.register(new CommandInventory());
+            handler.register(new CommandLagSpike());
+            handler.register(new CommandLazyChunkBehavior());
+            handler.register(new CommandLifeTime());
+            handler.register(new CommandLight());
+            handler.register(new CommandLoadedChunks());
+            handler.register(new CommandLog());
+            handler.register(new CommandMore());
+            handler.register(new CommandPalette());
+            handler.register(new CommandPerimeterInfo());
+            handler.register(new CommandPing());
+            handler.register(new CommandPlayer());
+            handler.register(new CommandProfile());
+            handler.register(new CommandRNG());
+            handler.register(new CommandRemoveEntity());
+            handler.register(new CommandRepopulate());
+            handler.register(new CommandScoreboardPublic());
+            handler.register(new CommandScoreboardStats());
+            handler.register(new CommandSpawn());
+            handler.register(new CommandStructure());
+            handler.register(new CommandSubscribe());
+            handler.register(new CommandSupplierCounter());
+            handler.register(new CommandTNT());
+            handler.register(new CommandTick());
+            handler.register(new CommandTickingArea());
+            handler.register(new CommandTicktimes());
+            handler.register(new CommandUnload());
+            handler.register(new CommandUnload13());
+            handler.register(new CommandVillage());
+            handler.register(new CommandWaypoint());
+            handler.register(new CommandZetBlock());
         }
         WorldEditBridge.onServerLoaded(server);
         BetterDispenserHelper.register();
@@ -168,7 +168,7 @@ public final class SingleplayerCarpetServer {
         if (activeServer != server) {
             return;
         }
-        if (pendingReloadFakePlayers && server.getPlayerList() != null && !server.getPlayerList().getPlayers().isEmpty()) {
+        if (pendingReloadFakePlayers && server.getPlayerManager() != null && !server.getPlayerManager().getAll().isEmpty()) {
             pendingReloadFakePlayers = false;
             loadSavedFakePlayers(server);
         }
@@ -204,7 +204,7 @@ public final class SingleplayerCarpetServer {
     }
 
     private static void saveFakePlayers(IntegratedServer server) {
-        File botFile = server.getActiveAnvilConverter().getFile(server.getFolderName(), "bot.conf");
+        File botFile = server.getWorldStorageSource().getFile(server.getWorldSaveName(), "bot.conf");
         if (!SingleplayerCarpetSettings.reloadFakePlayers) {
             if (botFile.exists()) {
                 botFile.delete();
@@ -212,8 +212,8 @@ public final class SingleplayerCarpetServer {
             return;
         }
         List<String> lines = new ArrayList<>();
-        if (server.getPlayerList() != null) {
-            for (EntityPlayerMP p : server.getPlayerList().getPlayers()) {
+        if (server.getPlayerManager() != null) {
+            for (ServerPlayerEntity p : server.getPlayerManager().getAll()) {
                 if (p instanceof EntityPlayerMPFake) {
                     lines.add(EntityPlayerMPFake.getInfo(p));
                 }
@@ -229,7 +229,7 @@ public final class SingleplayerCarpetServer {
     }
 
     private static void loadSavedFakePlayers(IntegratedServer server) {
-        File botFile = server.getActiveAnvilConverter().getFile(server.getFolderName(), "bot.conf");
+        File botFile = server.getWorldStorageSource().getFile(server.getWorldSaveName(), "bot.conf");
         if (!botFile.isFile()) {
             return;
         }
@@ -258,7 +258,7 @@ public final class SingleplayerCarpetServer {
         if (activeServer == null) {
             return false;
         }
-        Minecraft mc = Minecraft.getMinecraft();
-        return mc != null && mc.isSingleplayer() && mc.getIntegratedServer() == activeServer;
+        Minecraft mc = Minecraft.getInstance();
+        return mc != null && mc.isSingleplayer() && mc.getServer() == activeServer;
     }
 }

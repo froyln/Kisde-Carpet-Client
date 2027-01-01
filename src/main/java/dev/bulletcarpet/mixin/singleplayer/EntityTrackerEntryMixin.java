@@ -2,10 +2,10 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityTrackerEntry;
-import net.minecraft.entity.item.EntityBoat;
-import net.minecraft.entity.item.EntityMinecart;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.entity.vehicle.BoatEntity;
+import net.minecraft.entity.vehicle.MinecartEntity;
+import net.minecraft.server.TrackedEntity;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,31 +13,31 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(EntityTrackerEntry.class)
+@Mixin(TrackedEntity.class)
 public abstract class EntityTrackerEntryMixin {
     @Shadow
     @Final
-    private Entity trackedEntity;
+    private Entity entity;
 
     @Shadow
     @Final
-    private int range;
+    private int trackingRange;
 
     @Redirect(
-            method = "isVisibleTo(Lnet/minecraft/entity/player/EntityPlayerMP;)Z",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/EntityTrackerEntry;range:I", opcode = Opcodes.GETFIELD)
+            method = "broadcastTo(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)Z",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/server/TrackedEntity;trackingRange:I", opcode = Opcodes.GETFIELD)
     )
-    private int kisde$entityTrackerFix(EntityTrackerEntry self) {
-        if (this.trackedEntity != null
-                && SingleplayerCarpetSettings.isActiveForServerWorld(this.trackedEntity.world)
+    private int kisde$entityTrackerFix(TrackedEntity self) {
+        if (this.entity != null
+                && SingleplayerCarpetSettings.isActiveForServerWorld(this.entity.world)
                 && SingleplayerCarpetSettings.entityTrackerFix
-                && (this.trackedEntity instanceof EntityMinecart || this.trackedEntity instanceof EntityBoat)) {
-            for (Entity passenger : this.trackedEntity.getPassengers()) {
-                if (passenger instanceof EntityPlayer) {
+                && (this.entity instanceof MinecartEntity || this.entity instanceof BoatEntity)) {
+            for (Entity passenger : this.entity.getPassengers()) {
+                if (passenger instanceof PlayerEntity) {
                     return 512;
                 }
             }
         }
-        return this.range;
+        return this.trackingRange;
     }
 }

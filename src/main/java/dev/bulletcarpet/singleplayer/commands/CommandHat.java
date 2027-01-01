@@ -1,24 +1,24 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.command.WrongUsageException;
 import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.exception.IncorrectUsageException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 
-public class CommandHat extends CommandBase {
+public class CommandHat extends AbstractCommand {
     @Override
     public String getName() {
         return "hat";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/hat";
     }
 
@@ -28,33 +28,33 @@ public class CommandHat extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.commandPermitted("commandHat", sender);
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-        if (!checkPermission(server, sender)) {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
+        if (!canUse(server, sender)) {
             throw new CommandException("commands.generic.permission");
         }
         if (args.length != 0) {
-            throw new WrongUsageException(getUsage(sender));
+            throw new IncorrectUsageException(getUsage(sender));
         }
-        EntityPlayerMP player = getCommandSenderAsPlayer(sender);
-        ItemStack held = player.getHeldItemMainhand();
-        ItemStack oldHat = player.getItemStackFromSlot(EntityEquipmentSlot.HEAD);
-        if (!player.capabilities.isCreativeMode && EnchantmentHelper.hasBindingCurse(oldHat)) {
+        ServerPlayerEntity player = asPlayer(sender);
+        ItemStack held = player.getItemInMainHand();
+        ItemStack oldHat = player.getEquipment(EquipmentSlot.HEAD);
+        if (!player.abilities.creativeMode && EnchantmentHelper.getBindingCurseLevel(oldHat)) {
             throw new CommandException("Cannot remove a binding cursed item");
         }
         ItemStack hat = held.copy();
-        hat.setCount(1);
-        if (!player.capabilities.isCreativeMode) {
-            held.shrink(1);
+        hat.setSize(1);
+        if (!player.abilities.creativeMode) {
+            held.decrease(1);
         }
-        player.setItemStackToSlot(EntityEquipmentSlot.HEAD, hat);
-        if (!player.capabilities.isCreativeMode) {
-            player.inventory.placeItemBackInInventory(player.world, oldHat);
+        player.setEquipment(EquipmentSlot.HEAD, hat);
+        if (!player.abilities.creativeMode) {
+            player.inventory.offerItem(player.world, oldHat);
         }
-        player.inventoryContainer.detectAndSendChanges();
+        player.playerMenu.updateListeners();
     }
 }

@@ -2,12 +2,12 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.entity.EnumCreatureType;
+import net.minecraft.entity.living.mob.MobCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.gen.ChunkGeneratorEnd;
-import net.minecraft.world.gen.structure.MapGenEndCity;
+import net.minecraft.world.gen.chunk.TheEndChunkGenerator;
+import net.minecraft.world.gen.structure.EndCityStructure;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
-@Mixin(ChunkGeneratorEnd.class)
+@Mixin(TheEndChunkGenerator.class)
 public abstract class ChunkGeneratorEndShulkerMixin {
     @Shadow
     @Final
@@ -25,19 +25,19 @@ public abstract class ChunkGeneratorEndShulkerMixin {
 
     @Shadow
     @Final
-    private MapGenEndCity endCityGen;
+    private EndCityStructure endCity;
 
     @Inject(
-            method = "getPossibleCreatures(Lnet/minecraft/entity/EnumCreatureType;Lnet/minecraft/util/math/BlockPos;)Ljava/util/List;",
+            method = "getSpawnEntries(Lnet/minecraft/entity/living/mob/MobCategory;Lnet/minecraft/util/math/BlockPos;)Ljava/util/List;",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void kisde$shulkerSpawningInEndCities(EnumCreatureType creatureType, BlockPos pos,
-                                                  CallbackInfoReturnable<List<Biome.SpawnListEntry>> cir) {
-        if (creatureType == EnumCreatureType.MONSTER
+    private void kisde$shulkerSpawningInEndCities(MobCategory creatureType, BlockPos pos,
+                                                  CallbackInfoReturnable<List<Biome.SpawnEntry>> cir) {
+        if (creatureType == MobCategory.MONSTER
                 && SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 && SingleplayerCarpetSettings.shulkerSpawningInEndCities
-                && this.endCityGen.isInsideStructure(pos)) {
+                && this.endCity.isInside(pos)) {
             cir.setReturnValue(SingleplayerMixinState.SHULKER_SPAWN);
         }
     }

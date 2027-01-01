@@ -2,11 +2,11 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.world.Teleporter;
+import net.minecraft.server.world.PortalForcer;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.NaturalSpawner;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldEntitySpawner;
-import net.minecraft.world.WorldServer;
-import net.minecraft.world.storage.WorldInfo;
+import net.minecraft.world.WorldData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
@@ -16,9 +16,9 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(WorldServer.class)
+@Mixin(ServerWorld.class)
 public abstract class WorldServerTickFreezeMixin {
-    @Inject(method = "updateWeather()V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "tickWeather()V", at = @At("HEAD"), cancellable = true)
     private void kisde$freezeWeather(CallbackInfo ci) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && !TickSpeedHelper.processEntities) {
@@ -28,53 +28,53 @@ public abstract class WorldServerTickFreezeMixin {
 
     @Redirect(
             method = "tick()V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/WorldEntitySpawner;findChunksForSpawning(Lnet/minecraft/world/WorldServer;ZZZ)I")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/NaturalSpawner;tick(Lnet/minecraft/server/world/ServerWorld;ZZZ)I")
     )
-    private int kisde$freezeMobSpawning(WorldEntitySpawner spawner, WorldServer worldServerIn, boolean spawnHostileMobs, boolean spawnPeacefulMobs, boolean spawnOnSetTickRate) {
+    private int kisde$freezeMobSpawning(NaturalSpawner spawner, ServerWorld worldServerIn, boolean spawnHostileMobs, boolean spawnPeacefulMobs, boolean spawnOnSetTickRate) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(worldServerIn)
                 && !TickSpeedHelper.processEntities) {
             return 0;
         }
-        return spawner.findChunksForSpawning(worldServerIn, spawnHostileMobs, spawnPeacefulMobs, spawnOnSetTickRate);
+        return spawner.tick(worldServerIn, spawnHostileMobs, spawnPeacefulMobs, spawnOnSetTickRate);
     }
 
     @Redirect(
             method = "tick()V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/storage/WorldInfo;setWorldTotalTime(J)V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/WorldData;setTime(J)V")
     )
-    private void kisde$freezeWorldTotalTime(WorldInfo worldInfo, long time) {
+    private void kisde$freezeWorldTotalTime(WorldData worldInfo, long time) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && !TickSpeedHelper.processEntities) {
             return;
         }
-        worldInfo.setWorldTotalTime(time);
+        worldInfo.setTime(time);
     }
 
     @Redirect(
             method = "tick()V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/storage/WorldInfo;setWorldTime(J)V", ordinal = 1)
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/WorldData;setTimeOfDay(J)V", ordinal = 1)
     )
-    private void kisde$freezeWorldTime(WorldInfo worldInfo, long time) {
+    private void kisde$freezeWorldTime(WorldData worldInfo, long time) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && !TickSpeedHelper.processEntities) {
             return;
         }
-        worldInfo.setWorldTime(time);
+        worldInfo.setTimeOfDay(time);
     }
 
     @Redirect(
             method = "tick()V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Teleporter;removeStalePortalLocations(J)V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/PortalForcer;tick(J)V")
     )
-    private void kisde$freezePortalForcer(Teleporter teleporter, long worldTime) {
+    private void kisde$freezePortalForcer(PortalForcer teleporter, long worldTime) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && !TickSpeedHelper.processEntities) {
             return;
         }
-        teleporter.removeStalePortalLocations(worldTime);
+        teleporter.tick(worldTime);
     }
 
-    @Inject(method = "tickUpdates(Z)Z", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "doScheduledTicks(Z)Z", at = @At("HEAD"), cancellable = true)
     private void kisde$freezeScheduledBlockTicks(boolean runAllPending, CallbackInfoReturnable<Boolean> cir) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && !TickSpeedHelper.processEntities) {
@@ -82,7 +82,7 @@ public abstract class WorldServerTickFreezeMixin {
         }
     }
 
-    @ModifyConstant(method = "tickUpdates(Z)Z", constant = @Constant(intValue = 65536))
+    @ModifyConstant(method = "doScheduledTicks(Z)Z", constant = @Constant(intValue = 65536))
     private int kisde$customTileTickLimit(int original) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)) {
             return SingleplayerCarpetSettings.tileTickLimit;
@@ -90,7 +90,7 @@ public abstract class WorldServerTickFreezeMixin {
         return original;
     }
 
-    @Inject(method = "updateBlocks()V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "tickChunks()V", at = @At("HEAD"), cancellable = true)
     private void kisde$freezeRandomBlockTicks(CallbackInfo ci) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && !TickSpeedHelper.processEntities) {
@@ -98,7 +98,7 @@ public abstract class WorldServerTickFreezeMixin {
         }
     }
 
-    @Inject(method = "sendQueuedBlockEvents()V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "doBlockEvents()V", at = @At("HEAD"), cancellable = true)
     private void kisde$freezeQueuedBlockEvents(CallbackInfo ci) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld((World) (Object) this)
                 && !TickSpeedHelper.processEntities

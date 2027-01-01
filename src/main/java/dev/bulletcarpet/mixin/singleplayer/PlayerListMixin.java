@@ -4,14 +4,14 @@ import dev.bulletcarpet.singleplayer.fakeplayer.EntityPlayerMPFake;
 import dev.bulletcarpet.singleplayer.fakeplayer.NetHandlerPlayServerFake;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.NetHandlerPlayServer;
-import net.minecraft.network.NetworkManager;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.Connection;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.management.PlayerList;
-import net.minecraft.world.GameType;
-import net.minecraft.world.WorldServer;
+import net.minecraft.server.PlayerManager;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.server.network.handler.ServerPlayNetworkHandler;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.GameMode;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,14 +19,14 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(PlayerList.class)
+@Mixin(PlayerManager.class)
 public abstract class PlayerListMixin {
     @Redirect(
-            method = "initializeConnectionToPlayer(Lnet/minecraft/network/NetworkManager;Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/management/PlayerList;readPlayerDataFromFile(Lnet/minecraft/entity/player/EntityPlayerMP;)Lnet/minecraft/nbt/NBTTagCompound;")
+            method = "onLogin(Lnet/minecraft/network/Connection;Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/PlayerManager;load(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)Lnet/minecraft/nbt/NbtCompound;")
     )
-    private NBTTagCompound kisde$resetFakePlayerPos(PlayerList list, EntityPlayerMP playerIn) {
-        NBTTagCompound nbt = list.readPlayerDataFromFile(playerIn);
+    private NbtCompound kisde$resetFakePlayerPos(PlayerManager list, ServerPlayerEntity playerIn) {
+        NbtCompound nbt = list.load(playerIn);
         if (playerIn instanceof EntityPlayerMPFake) {
             ((EntityPlayerMPFake) playerIn).resetToSetPosition();
         }
@@ -34,67 +34,67 @@ public abstract class PlayerListMixin {
     }
 
     @Redirect(
-            method = "initializeConnectionToPlayer(Lnet/minecraft/network/NetworkManager;Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "NEW", target = "net/minecraft/network/NetHandlerPlayServer")
+            method = "onLogin(Lnet/minecraft/network/Connection;Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "NEW", target = "net/minecraft/server/network/handler/ServerPlayNetworkHandler")
     )
-    private NetHandlerPlayServer kisde$createFakeNetHandler(MinecraftServer server, NetworkManager netManager, EntityPlayerMP playerIn) {
+    private ServerPlayNetworkHandler kisde$createFakeNetHandler(MinecraftServer server, Connection netManager, ServerPlayerEntity playerIn) {
         if (playerIn instanceof EntityPlayerMPFake) {
             return new NetHandlerPlayServerFake(server, netManager, playerIn);
         }
-        return new NetHandlerPlayServer(server, netManager, playerIn);
+        return new ServerPlayNetworkHandler(server, netManager, playerIn);
     }
 
     @Inject(
-            method = "initializeConnectionToPlayer(Lnet/minecraft/network/NetworkManager;Lnet/minecraft/entity/player/EntityPlayerMP;)V",
+            method = "onLogin(Lnet/minecraft/network/Connection;Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
             at = @At("TAIL")
     )
-    private void kisde$alwaysSetSurvival(NetworkManager netManager, EntityPlayerMP playerIn, CallbackInfo ci) {
+    private void kisde$alwaysSetSurvival(Connection netManager, ServerPlayerEntity playerIn, CallbackInfo ci) {
         if (playerIn != null
                 && !(playerIn instanceof EntityPlayerMPFake)
                 && SingleplayerCarpetSettings.isActiveForServerWorld(playerIn.world)
                 && SingleplayerCarpetSettings.alwaysSetPlayerIntoSurvival) {
-            playerIn.setGameType(GameType.SURVIVAL);
+            playerIn.setGameMode(GameMode.SURVIVAL);
         }
     }
 
     @Inject(
-            method = "recreatePlayerEntity(Lnet/minecraft/entity/player/EntityPlayerMP;IZ)Lnet/minecraft/entity/player/EntityPlayerMP;",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/management/PlayerChunkMap;removePlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V", shift = At.Shift.AFTER)
+            method = "respawn(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;IZ)Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/ChunkMap;removePlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V", shift = At.Shift.AFTER)
     )
-    private void kisde$playersTurningInvisibleRespawn(EntityPlayerMP playerIn, int dimension, boolean conqueredEnd, CallbackInfoReturnable<EntityPlayerMP> cir) {
+    private void kisde$playersTurningInvisibleRespawn(ServerPlayerEntity playerIn, int dimension, boolean conqueredEnd, CallbackInfoReturnable<ServerPlayerEntity> cir) {
         if (playerIn != null
                 && SingleplayerCarpetSettings.isActiveForServerWorld(playerIn.world)
                 && SingleplayerCarpetSettings.playersTurningInvisibleFix) {
-            playerIn.getServerWorld().getChunk(playerIn.chunkCoordX, playerIn.chunkCoordZ)
-                    .removeEntityAtIndex(playerIn, playerIn.chunkCoordY);
+            playerIn.getServerWorld().getChunkAt(playerIn.chunkX, playerIn.chunkZ)
+                    .removeEntity(playerIn, playerIn.chunkY);
         }
     }
 
     @Redirect(
-            method = "changePlayerDimension(Lnet/minecraft/entity/player/EntityPlayerMP;I)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/WorldServer;removeEntityDangerously(Lnet/minecraft/entity/Entity;)V")
+            method = "changeDimension(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;I)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerWorld;removeEntityNow(Lnet/minecraft/entity/Entity;)V")
     )
-    private void kisde$playersTurningInvisibleDim(WorldServer world, Entity entity) {
+    private void kisde$playersTurningInvisibleDim(ServerWorld world, Entity entity) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(world)
                 && SingleplayerCarpetSettings.playersTurningInvisibleFix) {
             world.removeEntity(entity);
             return;
         }
-        world.removeEntityDangerously(entity);
+        world.removeEntityNow(entity);
     }
 
     @Inject(
-            method = "transferEntityToWorld(Lnet/minecraft/entity/Entity;ILnet/minecraft/world/WorldServer;Lnet/minecraft/world/WorldServer;)V",
+            method = "changeDimension(Lnet/minecraft/entity/Entity;ILnet/minecraft/server/world/ServerWorld;Lnet/minecraft/server/world/ServerWorld;)V",
             at = @At("TAIL")
     )
-    private void kisde$playersTurningInvisibleTransfer(Entity entityIn, int lastDimension, WorldServer oldWorldIn, WorldServer toWorldIn, CallbackInfo ci) {
+    private void kisde$playersTurningInvisibleTransfer(Entity entityIn, int lastDimension, ServerWorld oldWorldIn, ServerWorld toWorldIn, CallbackInfo ci) {
         if (entityIn != null
                 && SingleplayerCarpetSettings.isActiveForServerWorld(oldWorldIn)
                 && SingleplayerCarpetSettings.playersTurningInvisibleFix
-                && entityIn.addedToChunk
-                && oldWorldIn.getChunkProvider().chunkExists(entityIn.chunkCoordX, entityIn.chunkCoordZ)) {
-            oldWorldIn.getChunk(entityIn.chunkCoordX, entityIn.chunkCoordZ)
-                    .removeEntityAtIndex(entityIn, entityIn.chunkCoordY);
+                && entityIn.inChunk
+                && oldWorldIn.getChunkSource().isChunkLoaded(entityIn.chunkX, entityIn.chunkZ)) {
+            oldWorldIn.getChunkAt(entityIn.chunkX, entityIn.chunkZ)
+                    .removeEntity(entityIn, entityIn.chunkY);
         }
     }
 }

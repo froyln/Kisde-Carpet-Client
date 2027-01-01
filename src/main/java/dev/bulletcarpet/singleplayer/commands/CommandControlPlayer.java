@@ -2,29 +2,28 @@ package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.fakeplayer.EntityPlayerMPFake;
 import dev.bulletcarpet.singleplayer.fakeplayer.PlayerControlHelper;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.command.WrongUsageException;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.exception.IncorrectUsageException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.server.network.handler.ServerPlayNetworkHandler;
+import net.minecraft.text.LiteralText;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
-
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class CommandControlPlayer extends CommandBase {
+public class CommandControlPlayer extends AbstractCommand {
     @Override
     public String getName() {
         return "controlplayer";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/controlplayer <name|stop>";
     }
 
@@ -34,31 +33,31 @@ public class CommandControlPlayer extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
-        return sender instanceof EntityPlayerMP && (PlayerControlHelper.active((EntityPlayerMP) sender)
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
+        return sender instanceof ServerPlayerEntity && (PlayerControlHelper.active((ServerPlayerEntity) sender)
                 || sender.canUseCommand(2, getName()));
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-        EntityPlayerMP player = getCommandSenderAsPlayer(sender);
-        NetHandlerPlayServer connection = player.connection;
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
+        ServerPlayerEntity player = asPlayer(sender);
+        ServerPlayNetworkHandler connection = player.networkHandler;
         if (args.length != 1) {
-            throw new WrongUsageException(getUsage(sender));
+            throw new IncorrectUsageException(getUsage(sender));
         }
         if ("stop".equalsIgnoreCase(args[0])) {
             if (!PlayerControlHelper.stop(player, true)) {
                 throw new CommandException("You are not controlling a fake player");
             }
-            connection.player.sendMessage(new TextComponentString("Player control stopped"));
+            connection.player.sendMessage(new LiteralText("Player control stopped"));
             return;
         }
-        PlayerControlHelper.start(player, server.getPlayerList().getPlayerByUsername(args[0]));
-        connection.player.sendMessage(new TextComponentString("Player control started"));
+        PlayerControlHelper.start(player, server.getPlayerManager().get(args[0]));
+        connection.player.sendMessage(new LiteralText("Player control started"));
     }
 
     @Override
-    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args,
+    public List<String> getSuggestions(MinecraftServer server, CommandSource sender, String[] args,
                                           @Nullable BlockPos targetPos) {
         if (args.length != 1) {
             return Collections.emptyList();
@@ -66,12 +65,12 @@ public class CommandControlPlayer extends CommandBase {
         List<String> names = new ArrayList<>();
         names.add("stop");
         if (sender.canUseCommand(2, getName())) {
-            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+            for (ServerPlayerEntity player : server.getPlayerManager().getAll()) {
                 if (player instanceof EntityPlayerMPFake && !PlayerControlHelper.active(player)) {
                     names.add(player.getName());
                 }
             }
         }
-        return getListOfStringsMatchingLastWord(args, names);
+        return suggestMatching(args, names);
     }
 }

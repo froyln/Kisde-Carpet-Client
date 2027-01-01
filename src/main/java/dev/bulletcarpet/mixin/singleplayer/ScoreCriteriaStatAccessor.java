@@ -1,12 +1,12 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
-import net.minecraft.scoreboard.ScoreCriteriaStat;
-import net.minecraft.stats.StatBase;
+import net.minecraft.scoreboard.criterion.StatCriterion;
+import net.minecraft.stat.Stat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ScoreCriteriaStat.class)
+@Mixin(StatCriterion.class)
 public interface ScoreCriteriaStatAccessor {
     @Accessor("stat")
-    StatBase kisde$getStat();
+    Stat kisde$getStat();
 }

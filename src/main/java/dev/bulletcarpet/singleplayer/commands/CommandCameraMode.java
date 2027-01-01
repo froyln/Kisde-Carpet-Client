@@ -2,40 +2,39 @@ package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.GameType;
-
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.world.GameMode;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public class CommandCameraMode extends CommandBase {
+public class CommandCameraMode extends AbstractCommand {
     private static final class SavedLocation {
         final int dimension;
         final double x, y, z;
         final float yaw, pitch;
 
-        SavedLocation(EntityPlayerMP player) {
+        SavedLocation(ServerPlayerEntity player) {
             this.dimension = player.dimension;
-            this.x = player.posX;
-            this.y = player.posY;
-            this.z = player.posZ;
-            this.yaw = player.rotationYaw;
-            this.pitch = player.rotationPitch;
+            this.x = player.x;
+            this.y = player.y;
+            this.z = player.z;
+            this.yaw = player.yaw;
+            this.pitch = player.pitch;
         }
     }
 
     private static final Map<UUID, SavedLocation> SAVED = new HashMap<>();
 
     private final String name;
-    private final GameType targetMode;
+    private final GameMode targetMode;
     private final boolean isSpectatorShortcut;
 
-    public CommandCameraMode(String name, GameType targetMode, boolean isSpectatorShortcut) {
+    public CommandCameraMode(String name, GameMode targetMode, boolean isSpectatorShortcut) {
         this.name = name;
         this.targetMode = targetMode;
         this.isSpectatorShortcut = isSpectatorShortcut;
@@ -51,7 +50,7 @@ public class CommandCameraMode extends CommandBase {
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/" + name;
     }
 
@@ -61,31 +60,31 @@ public class CommandCameraMode extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.commandCameramode;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-        if (!checkPermission(server, sender)) {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
+        if (!canUse(server, sender)) {
             throw new CommandException("commands.generic.permission");
         }
-        EntityPlayerMP player = getCommandSenderAsPlayer(sender);
+        ServerPlayerEntity player = asPlayer(sender);
         if (isSpectatorShortcut) {
             if (SingleplayerCarpetSettings.cameraModeSurvivalRestrictions
-                    && player.interactionManager.getGameType() == GameType.SURVIVAL
-                    && (player.isBurning() || player.fallDistance > 0.0F || player.isInLava() || !player.onGround)) {
+                    && player.interactionManager.getGameMode() == GameMode.SURVIVAL
+                    && (player.isOnFire() || player.fallDistance > 0.0F || player.isInLava() || !player.onGround)) {
                 throw new CommandException("Cannot enter camera mode while in danger or airborne");
             }
             if (SingleplayerCarpetSettings.cameraModeRestoreLocation && !player.isSpectator()) {
-                SAVED.put(player.getUniqueID(), new SavedLocation(player));
+                SAVED.put(player.getUuid(), new SavedLocation(player));
             }
-            player.setGameType(targetMode);
+            player.setGameMode(targetMode);
             player.fallDistance = 0.0F;
         } else {
-            player.setGameType(targetMode);
+            player.setGameMode(targetMode);
             player.fallDistance = 0.0F;
-            SavedLocation saved = SAVED.remove(player.getUniqueID());
+            SavedLocation saved = SAVED.remove(player.getUuid());
             if (saved != null && SingleplayerCarpetSettings.cameraModeRestoreLocation) {
                 SingleplayerMixinState.teleportPlayerToPosition(
                         server, player, saved.dimension, saved.x, saved.y, saved.z, saved.yaw, saved.pitch);

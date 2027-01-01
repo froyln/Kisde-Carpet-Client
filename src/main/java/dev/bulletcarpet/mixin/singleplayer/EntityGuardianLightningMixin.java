@@ -2,9 +2,9 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.effect.EntityLightningBolt;
-import net.minecraft.entity.monster.EntityElderGuardian;
-import net.minecraft.entity.monster.EntityGuardian;
+import net.minecraft.entity.global.LightningBoltEntity;
+import net.minecraft.entity.living.mob.monster.ElderGuardianEntity;
+import net.minecraft.entity.living.mob.monster.GuardianEntity;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,25 +17,25 @@ public abstract class EntityGuardianLightningMixin {
     @Shadow
     public World world;
 
-    @Inject(method = "onStruckByLightning(Lnet/minecraft/entity/effect/EntityLightningBolt;)V", at = @At("HEAD"), cancellable = true)
-    private void kisde$renewableElderGuardians(EntityLightningBolt lightningBolt, CallbackInfo ci) {
+    @Inject(method = "struckByLightning(Lnet/minecraft/entity/global/LightningBoltEntity;)V", at = @At("HEAD"), cancellable = true)
+    private void kisde$renewableElderGuardians(LightningBoltEntity lightningBolt, CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
-        if (!(self instanceof EntityGuardian)
-                || self instanceof EntityElderGuardian
-                || self.isDead
+        if (!(self instanceof GuardianEntity)
+                || self instanceof ElderGuardianEntity
+                || self.removed
                 || !SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 || !SingleplayerCarpetSettings.renewableElderGuardians) {
             return;
         }
-        EntityElderGuardian elder = new EntityElderGuardian(this.world);
-        elder.setLocationAndAngles(self.posX, self.posY, self.posZ, self.rotationYaw, self.rotationPitch);
-        elder.setNoAI(((EntityGuardian) self).isAIDisabled());
+        ElderGuardianEntity elder = new ElderGuardianEntity(this.world);
+        elder.setPositionAndAngles(self.x, self.y, self.z, self.yaw, self.pitch);
+        elder.setNoAi(((GuardianEntity) self).isNoAi());
         if (self.hasCustomName()) {
-            elder.setCustomNameTag(self.getCustomNameTag());
-            elder.setAlwaysRenderNameTag(self.getAlwaysRenderNameTag());
+            elder.setCustomName(self.getCustomName());
+            elder.setCustomNameVisible(self.isCustomNameVisible());
         }
-        this.world.spawnEntity(elder);
-        self.setDead();
+        this.world.addEntity(elder);
+        self.remove();
         ci.cancel();
     }
 }

@@ -1,68 +1,67 @@
 package dev.bulletcarpet.singleplayer.fakeplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandException;
-import net.minecraft.entity.ai.attributes.AttributeMap;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.network.NetHandlerPlayServer;
-import net.minecraft.network.play.server.SPacketCombatEvent;
-import net.minecraft.network.play.server.SPacketEntityEffect;
-import net.minecraft.network.play.server.SPacketEntityMetadata;
-import net.minecraft.network.play.server.SPacketEntityProperties;
-import net.minecraft.network.play.server.SPacketJoinGame;
-import net.minecraft.network.play.server.SPacketPlayerAbilities;
-import net.minecraft.network.play.server.SPacketRespawn;
-import net.minecraft.network.play.server.SPacketServerDifficulty;
-import net.minecraft.network.play.server.SPacketSetExperience;
-import net.minecraft.network.play.server.SPacketUpdateHealth;
-import net.minecraft.potion.PotionEffect;
-import net.minecraft.scoreboard.ServerScoreboard;
-import net.minecraft.server.management.PlayerList;
-import net.minecraft.world.WorldServer;
-
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import net.minecraft.entity.living.attribute.EntityAttributeContainer;
+import net.minecraft.entity.living.effect.StatusEffectInstance;
+import net.minecraft.network.packet.s2c.play.DifficultyS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityAttributesS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityDataS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityStatusEffectS2CPacket;
+import net.minecraft.network.packet.s2c.play.LoginS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerAbilitiesS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerCombatS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerHealthS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerXpS2CPacket;
+import net.minecraft.server.PlayerManager;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.server.network.handler.ServerPlayNetworkHandler;
+import net.minecraft.server.scoreboard.ServerScoreboard;
+import net.minecraft.server.world.ServerWorld;
 
 public final class PlayerControlHelper {
-    private static final Map<EntityPlayerMP, Session> SESSIONS = new IdentityHashMap<>();
+    private static final Map<ServerPlayerEntity, Session> SESSIONS = new IdentityHashMap<>();
 
     private static final class Session {
-        final EntityPlayerMP owner;
+        final ServerPlayerEntity owner;
         final EntityPlayerMPFake bot;
-        final NetHandlerPlayServer connection;
-        final NetHandlerPlayServer dummy;
+        final ServerPlayNetworkHandler connection;
+        final ServerPlayNetworkHandler dummy;
 
-        Session(EntityPlayerMP owner, EntityPlayerMPFake bot) {
+        Session(ServerPlayerEntity owner, EntityPlayerMPFake bot) {
             this.owner = owner;
             this.bot = bot;
-            this.connection = owner.connection;
-            this.dummy = bot.connection;
+            this.connection = owner.networkHandler;
+            this.dummy = bot.networkHandler;
         }
 
         void attach() {
             connection.player = bot;
-            bot.connection = connection;
+            bot.networkHandler = connection;
             dummy.player = owner;
-            owner.connection = dummy;
+            owner.networkHandler = dummy;
         }
 
         void detach() {
             connection.player = owner;
-            owner.connection = connection;
+            owner.networkHandler = connection;
             dummy.player = bot;
-            bot.connection = dummy;
+            bot.networkHandler = dummy;
         }
     }
 
     private PlayerControlHelper() {
     }
 
-    public static boolean active(EntityPlayerMP player) {
+    public static boolean active(ServerPlayerEntity player) {
         return SESSIONS.containsKey(player);
     }
 
-    public static void start(EntityPlayerMP owner, EntityPlayerMP target) throws CommandException {
+    public static void start(ServerPlayerEntity owner, ServerPlayerEntity target) throws CommandException {
         if (!SingleplayerCarpetSettings.commandControlPlayer) {
             throw new CommandException("Player control is disabled (/carpet commandControlPlayer true)");
         }
@@ -75,23 +74,23 @@ public final class PlayerControlHelper {
         if (active(owner) || active(target)) {
             throw new CommandException("Player is already in a control session");
         }
-        if (!owner.isEntityAlive() || !target.isEntityAlive() || owner.isPlayerSleeping() || target.isPlayerSleeping()) {
+        if (!owner.isAlive() || !target.isAlive() || owner.isSleeping() || target.isSleeping()) {
             throw new CommandException("Players must be alive and awake");
         }
-        owner.closeScreen();
-        target.closeScreen();
-        owner.dismountRidingEntity();
-        target.dismountRidingEntity();
-        owner.interactionManager.cancelDestroyingBlock();
-        target.interactionManager.cancelDestroyingBlock();
-        owner.stopActiveHand();
-        target.stopActiveHand();
+        owner.closeMenu();
+        target.closeMenu();
+        owner.stopRiding();
+        target.stopRiding();
+        owner.interactionManager.stopMiningBlock();
+        target.interactionManager.stopMiningBlock();
+        owner.stopUsingItem();
+        target.stopUsingItem();
         owner.setSneaking(false);
         owner.setSprinting(false);
         target.setSneaking(false);
         target.setSprinting(false);
-        owner.setSpectatingEntity(owner);
-        target.setSpectatingEntity(target);
+        owner.setCamera(owner);
+        target.setCamera(target);
         ActionPackAccess.of(owner).stop();
         ActionPackAccess.of(target).stop();
         Session session = new Session(owner, (EntityPlayerMPFake) target);
@@ -106,7 +105,7 @@ public final class PlayerControlHelper {
         }
     }
 
-    public static boolean stop(EntityPlayerMP player, boolean synchronize) {
+    public static boolean stop(ServerPlayerEntity player, boolean synchronize) {
         Session session = SESSIONS.get(player);
         if (session == null) {
             return false;
@@ -114,11 +113,11 @@ public final class PlayerControlHelper {
         SESSIONS.remove(session.owner);
         SESSIONS.remove(session.bot);
         session.detach();
-        session.bot.closeScreen();
-        session.bot.dismountRidingEntity();
+        session.bot.closeMenu();
+        session.bot.stopRiding();
         ActionPackAccess.of(session.bot).stop();
-        session.bot.stopActiveHand();
-        session.bot.interactionManager.cancelDestroyingBlock();
+        session.bot.stopUsingItem();
+        session.bot.interactionManager.stopMiningBlock();
         session.bot.setSneaking(false);
         session.bot.setSprinting(false);
         if (synchronize) {
@@ -134,54 +133,54 @@ public final class PlayerControlHelper {
         SESSIONS.clear();
     }
 
-    public static void tick(NetHandlerPlayServer connection) {
+    public static void tick(ServerPlayNetworkHandler connection) {
         Session session = SESSIONS.get(connection.player);
         if (session == null || session.connection != connection) {
             return;
         }
-        if (!SingleplayerCarpetSettings.commandControlPlayer || !session.owner.isEntityAlive()
-                || !session.bot.isEntityAlive() || !session.owner.canUseCommand(2, "controlplayer")) {
+        if (!SingleplayerCarpetSettings.commandControlPlayer || !session.owner.isAlive()
+                || !session.bot.isAlive() || !session.owner.canUseCommand(2, "controlplayer")) {
             stop(session.owner, true);
             return;
         }
-        session.owner.onUpdateEntity();
-        if (!session.owner.isEntityAlive()) {
+        session.owner.tickPlayer();
+        if (!session.owner.isAlive()) {
             stop(session.owner, true);
         }
     }
 
-    private static void synchronize(EntityPlayerMP player, int previousDimension) {
-        WorldServer world = player.getServerWorld();
-        PlayerList list = player.getServer().getPlayerList();
-        NetHandlerPlayServer connection = player.connection;
-        world.getEntityTracker().removePlayerFromTrackers(player);
-        world.getPlayerChunkMap().removePlayer(player);
-        player.markPlayerActive();
-        connection.sendPacket(new SPacketRespawn(previousDimension == 0 ? -1 : 0, world.getDifficulty(),
-                world.getWorldInfo().getTerrainType(), player.interactionManager.getGameType()));
-        connection.sendPacket(new SPacketJoinGame(player.getEntityId(), player.interactionManager.getGameType(),
-                world.getWorldInfo().isHardcoreModeEnabled(), player.dimension, world.getDifficulty(), list.getMaxPlayers(),
-                world.getWorldInfo().getTerrainType(), world.getGameRules().getBoolean("reducedDebugInfo")));
+    private static void synchronize(ServerPlayerEntity player, int previousDimension) {
+        ServerWorld world = player.getServerWorld();
+        PlayerManager list = player.getServer().getPlayerManager();
+        ServerPlayNetworkHandler connection = player.networkHandler;
+        world.getEntityMap().onPlayerRespawn(player);
+        world.getChunkMap().removePlayer(player);
+        player.updateLastActionTime();
+        connection.sendPacket(new PlayerRespawnS2CPacket(previousDimension == 0 ? -1 : 0, world.getDifficulty(),
+                world.getData().getGeneratorType(), player.interactionManager.getGameMode()));
+        connection.sendPacket(new LoginS2CPacket(player.getNetworkId(), player.interactionManager.getGameMode(),
+                world.getData().isHardcore(), player.dimension, world.getDifficulty(), list.getMaxCount(),
+                world.getData().getGeneratorType(), world.getGameRules().getBoolean("reducedDebugInfo")));
         ((dev.bulletcarpet.mixin.singleplayer.PlayerListInvoker) list).kisde$sendScoreboard((ServerScoreboard) world.getScoreboard(), player);
-        list.updateTimeAndWeatherForPlayer(player, world);
-        connection.sendPacket(new SPacketServerDifficulty(world.getDifficulty(), world.getWorldInfo().isDifficultyLocked()));
-        connection.sendPacket(new SPacketPlayerAbilities(player.capabilities));
-        connection.sendPacket(new SPacketUpdateHealth(player.getHealth(), player.getFoodStats().getFoodLevel(), player.getFoodStats().getSaturationLevel()));
-        if (!player.isEntityAlive()) {
-            connection.sendPacket(new SPacketCombatEvent(player.getCombatTracker(), SPacketCombatEvent.Event.ENTITY_DIED));
+        list.sendWorldInfo(player, world);
+        connection.sendPacket(new DifficultyS2CPacket(world.getDifficulty(), world.getData().isDifficultyLocked()));
+        connection.sendPacket(new PlayerAbilitiesS2CPacket(player.abilities));
+        connection.sendPacket(new PlayerHealthS2CPacket(player.getHealth(), player.getHungerManager().getFoodLevel(), player.getHungerManager().getSaturationLevel()));
+        if (!player.isAlive()) {
+            connection.sendPacket(new PlayerCombatS2CPacket(player.getDamageTracker(), PlayerCombatS2CPacket.Event.ENTITY_DIED));
         }
-        connection.sendPacket(new SPacketEntityMetadata(player.getEntityId(), player.getDataManager(), true));
-        connection.sendPacket(new SPacketEntityProperties(player.getEntityId(), ((AttributeMap) player.getAttributeMap()).getWatchedAttributes()));
-        connection.sendPacket(new SPacketSetExperience(player.experience, player.experienceTotal, player.experienceLevel));
-        list.syncPlayerInventory(player);
-        list.updatePermissionLevel(player);
-        player.getRecipeBook().init(player);
-        player.getStatFile().markAllDirty();
-        for (PotionEffect effect : player.getActivePotionEffects()) {
-            connection.sendPacket(new SPacketEntityEffect(player.getEntityId(), effect));
+        connection.sendPacket(new EntityDataS2CPacket(player.getNetworkId(), player.getSyncedData(), true));
+        connection.sendPacket(new EntityAttributesS2CPacket(player.getNetworkId(), ((EntityAttributeContainer) player.getAttributes()).getTrackable()));
+        connection.sendPacket(new PlayerXpS2CPacket(player.xpProgress, player.xp, player.xpLevel));
+        list.sendPlayerInfo(player);
+        list.updatePermissions(player);
+        player.getRecipeBook().sendInitRecipes(player);
+        player.getStats().markAllDirty();
+        for (StatusEffectInstance effect : player.getStatusEffects()) {
+            connection.sendPacket(new EntityStatusEffectS2CPacket(player.getNetworkId(), effect));
         }
-        connection.setPlayerLocation(player.posX, player.posY, player.posZ, player.rotationYaw, player.rotationPitch);
-        world.getPlayerChunkMap().addPlayer(player);
-        world.getEntityTracker().updateVisibility(player);
+        connection.teleport(player.x, player.y, player.z, player.yaw, player.pitch);
+        world.getChunkMap().addPlayer(player);
+        world.getEntityMap().updateVisibility(player);
     }
 }

@@ -2,21 +2,20 @@ package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.helpers.StatHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.command.SyntaxErrorException;
-import net.minecraft.command.WrongUsageException;
 import net.minecraft.item.Item;
-import net.minecraft.scoreboard.IScoreCriteria;
-import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.resource.Identifier;
 import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.scoreboard.criterion.ScoreboardCriterion;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.exception.CommandSyntaxException;
+import net.minecraft.server.command.exception.IncorrectUsageException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.text.Formatting;
+import net.minecraft.text.LiteralText;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.util.text.TextFormatting;
-
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,14 +23,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-public class CommandScoreboardStats extends CommandBase {
+public class CommandScoreboardStats extends AbstractCommand {
     @Override
     public String getName() {
         return "sb";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/sb <stat type(b|c|d|k|m|p|u|killedBy|or general stat)>.<target> [list|sidebar|belowName] OR /sb clear [sidebar|list|belowName|all]";
     }
 
@@ -41,17 +40,17 @@ public class CommandScoreboardStats extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.scoreboardStats;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.scoreboardStats) {
             throw new CommandException("/sb is disabled (/carpet scoreboardStats true)");
         }
         if (args.length == 0 || args.length > 2) {
-            throw new WrongUsageException(getUsage(sender));
+            throw new IncorrectUsageException(getUsage(sender));
         }
 
         Scoreboard scoreboard = server.getWorld(0).getScoreboard();
@@ -60,36 +59,36 @@ public class CommandScoreboardStats extends CommandBase {
                 switch (args[1].toLowerCase(Locale.ROOT)) {
                     case "list":
                         checkAndDeleteScoreOnDisplay(0, scoreboard);
-                        server.getPlayerList().sendMessage(new TextComponentString(TextFormatting.GRAY + "Tab cleared by " + sender.getName()));
+                        server.getPlayerManager().sendSystemMessage(new LiteralText(Formatting.GRAY + "Tab cleared by " + sender.getName()));
                         break;
                     case "sidebar":
                         checkAndDeleteScoreOnDisplay(1, scoreboard);
-                        server.getPlayerList().sendMessage(new TextComponentString(TextFormatting.GRAY + "Sidebar cleared by " + sender.getName()));
+                        server.getPlayerManager().sendSystemMessage(new LiteralText(Formatting.GRAY + "Sidebar cleared by " + sender.getName()));
                         break;
                     case "belowname":
                         checkAndDeleteScoreOnDisplay(2, scoreboard);
-                        server.getPlayerList().sendMessage(new TextComponentString(TextFormatting.GRAY + "belowName cleared by " + sender.getName()));
+                        server.getPlayerManager().sendSystemMessage(new LiteralText(Formatting.GRAY + "belowName cleared by " + sender.getName()));
                         break;
                     case "all":
                         deleteAllScores(scoreboard);
-                        server.getPlayerList().sendMessage(new TextComponentString(TextFormatting.GRAY + "Cleared all scores by " + sender.getName()));
+                        server.getPlayerManager().sendSystemMessage(new LiteralText(Formatting.GRAY + "Cleared all scores by " + sender.getName()));
                         break;
                     default:
-                        throw new SyntaxErrorException("You can only clear list, sidebar, belowName or all");
+                        throw new CommandSyntaxException("You can only clear list, sidebar, belowName or all");
                 }
             } else {
                 checkAndDeleteScoreOnDisplay(1, scoreboard);
-                server.getPlayerList().sendMessage(new TextComponentString(TextFormatting.GRAY + "Sidebar cleared by " + sender.getName()));
+                server.getPlayerManager().sendSystemMessage(new LiteralText(Formatting.GRAY + "Sidebar cleared by " + sender.getName()));
             }
             return;
         }
 
         String[] arguments = args[0].split("\\.");
-        IScoreCriteria scoreCriteria = null;
+        ScoreboardCriterion scoreCriteria = null;
         String statType = "other";
 
-        if (IScoreCriteria.INSTANCES.containsKey(args[0])) {
-            scoreCriteria = IScoreCriteria.INSTANCES.get(args[0]);
+        if (ScoreboardCriterion.BY_NAME.containsKey(args[0])) {
+            scoreCriteria = ScoreboardCriterion.BY_NAME.get(args[0]);
             statType = "raw";
         } else {
             String criteria;
@@ -97,75 +96,75 @@ public class CommandScoreboardStats extends CommandBase {
                 case "b":
                     if (arguments.length < 2) break;
                     criteria = "stat.breakItem.minecraft." + arguments[1] + (arguments.length == 3 ? "." + arguments[2] : "");
-                    scoreCriteria = IScoreCriteria.INSTANCES.get(criteria);
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get(criteria);
                     statType = " broken";
                     break;
                 case "c":
                     if (arguments.length < 2) break;
                     criteria = "stat.craftItem.minecraft." + arguments[1] + (arguments.length == 3 ? "." + arguments[2] : "");
-                    scoreCriteria = IScoreCriteria.INSTANCES.get(criteria);
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get(criteria);
                     statType = " crafted";
                     break;
                 case "d":
                     if (arguments.length < 2) break;
                     criteria = "stat.drop.minecraft." + arguments[1] + (arguments.length == 3 ? "." + arguments[2] : "");
-                    scoreCriteria = IScoreCriteria.INSTANCES.get(criteria);
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get(criteria);
                     statType = " dropped";
                     break;
                 case "k":
                     if (arguments.length < 2) break;
                     criteria = "stat.killEntity." + arguments[1];
-                    scoreCriteria = IScoreCriteria.INSTANCES.get(criteria);
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get(criteria);
                     statType = " killed";
                     break;
                 case "m":
                     if (arguments.length < 2) break;
                     criteria = "stat.mineBlock.minecraft." + arguments[1] + (arguments.length == 3 ? "." + arguments[2] : "");
-                    scoreCriteria = IScoreCriteria.INSTANCES.get(criteria);
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get(criteria);
                     statType = " mined";
                     break;
                 case "p":
                     if (arguments.length < 2) break;
                     criteria = "stat.pickup.minecraft." + arguments[1] + (arguments.length == 3 ? "." + arguments[2] : "");
-                    scoreCriteria = IScoreCriteria.INSTANCES.get(criteria);
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get(criteria);
                     statType = " picked up";
                     break;
                 case "u":
                     if (arguments.length < 2) break;
                     criteria = "stat.useItem.minecraft." + arguments[1] + (arguments.length == 3 ? "." + arguments[2] : "");
-                    scoreCriteria = IScoreCriteria.INSTANCES.get(criteria);
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get(criteria);
                     statType = " used";
                     break;
                 case "killedBy":
                     if (arguments.length < 2) break;
                     criteria = "stat.entityKilledBy." + arguments[1];
-                    scoreCriteria = IScoreCriteria.INSTANCES.get(criteria);
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get(criteria);
                     statType = "Killed by ";
                     break;
                 case "health":
-                    scoreCriteria = IScoreCriteria.INSTANCES.get("health");
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get("health");
                     statType = "Health";
                     break;
                 case "playedOneMinute":
-                    scoreCriteria = IScoreCriteria.INSTANCES.get("stat.playOneMinute");
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get("stat.playOneMinute");
                     statType = "Minutes played";
                     break;
                 default:
-                    scoreCriteria = IScoreCriteria.INSTANCES.get("stat." + arguments[0]);
+                    scoreCriteria = ScoreboardCriterion.BY_NAME.get("stat." + arguments[0]);
                     statType = "other";
                     break;
             }
         }
 
         if (scoreCriteria == null) {
-            sender.sendMessage(new TextComponentString(TextFormatting.RED + "That is not a valid stat"));
+            sender.sendMessage(new LiteralText(Formatting.RED + "That is not a valid stat"));
             return;
         }
 
         String objectiveName = "st." + args[0];
         if (!"raw".equals(statType) && arguments.length > 1) {
-            Item item = Item.REGISTRY.getObject(new ResourceLocation(arguments[1]));
-            int idForItem = Item.REGISTRY.getIDForObject(item);
+            Item item = Item.REGISTRY.get(new Identifier(arguments[1]));
+            int idForItem = Item.REGISTRY.getId(item);
             StringBuilder sb = new StringBuilder("st.").append(arguments[0]).append('.').append(idForItem);
             if (arguments.length > 2) {
                 sb.append('.').append(arguments[2]);
@@ -176,53 +175,53 @@ public class CommandScoreboardStats extends CommandBase {
             objectiveName = objectiveName.substring(0, 16);
         }
 
-        ScoreObjective objective = scoreboard.getObjective(objectiveName);
+        ScoreboardObjective objective = scoreboard.getObjective(objectiveName);
         if (objective == null) {
-            objective = scoreboard.addScoreObjective(objectiveName, scoreCriteria);
+            objective = scoreboard.createObjective(objectiveName, scoreCriteria);
             String displayName = buildDisplayName(args[0], arguments, statType);
             objective.setDisplayName(displayName);
         }
 
         if ("Minutes played".equals(statType)) {
             StatHelper.initializeWithDividerWithDifferentCriteria(
-                    scoreboard, server, objective, 1200, IScoreCriteria.INSTANCES.get("stat.playOneMinute"));
+                    scoreboard, server, objective, 1200, ScoreboardCriterion.BY_NAME.get("stat.playOneMinute"));
         } else {
             StatHelper.initialize(scoreboard, server, objective);
         }
 
         int slot = 1;
         if (args.length == 2) {
-            slot = Scoreboard.getObjectiveDisplaySlotNumber(args[1]);
+            slot = Scoreboard.getDisplaySlot(args[1]);
             if (slot == -1) {
-                throw new SyntaxErrorException("You can only display it on list, sidebar or belowName");
+                throw new CommandSyntaxException("You can only display it on list, sidebar or belowName");
             }
         }
-        ScoreObjective previous = scoreboard.getObjectiveInDisplaySlot(slot);
-        scoreboard.setObjectiveInDisplaySlot(slot, objective);
+        ScoreboardObjective previous = scoreboard.getDisplayObjective(slot);
+        scoreboard.setDisplayObjective(slot, objective);
         if (previous != null && previous != objective && !isObjectiveOnDisplay(previous, scoreboard)
                 && previous.getName().startsWith("st.")) {
             scoreboard.removeObjective(previous);
         }
-        String displaySlotName = Scoreboard.getObjectiveDisplaySlot(slot);
-        server.getPlayerList().sendMessage(new TextComponentString(
-                TextFormatting.GRAY + displaySlotName.substring(0, 1).toUpperCase(Locale.ROOT)
+        String displaySlotName = Scoreboard.getDisplayLocation(slot);
+        server.getPlayerManager().sendSystemMessage(new LiteralText(
+                Formatting.GRAY + displaySlotName.substring(0, 1).toUpperCase(Locale.ROOT)
                         + displaySlotName.substring(1) + " changed by " + sender.getName()));
     }
 
     private static String buildDisplayName(String rawArg, String[] arguments, String statType) {
         String displayName;
         if ("Killed by ".equals(statType)) {
-            displayName = TextFormatting.GOLD + statType + arguments[1];
+            displayName = Formatting.GOLD + statType + arguments[1];
         } else if ("Health".equals(statType) || "Minutes played".equals(statType)) {
-            displayName = TextFormatting.GOLD + statType;
+            displayName = Formatting.GOLD + statType;
         } else if ("raw".equals(statType)) {
-            displayName = TextFormatting.GOLD + rawArg;
+            displayName = Formatting.GOLD + rawArg;
         } else if ("other".equals(statType)) {
-            displayName = TextFormatting.GOLD + arguments[0];
+            displayName = Formatting.GOLD + arguments[0];
         } else {
             String base = arguments[1].replace('_', ' ');
             base = base.substring(0, 1).toUpperCase(Locale.ROOT) + base.substring(1);
-            displayName = TextFormatting.GOLD + base + (arguments.length == 3 ? " " + arguments[2] : "") + statType;
+            displayName = Formatting.GOLD + base + (arguments.length == 3 ? " " + arguments[2] : "") + statType;
         }
         displayName = abbreviate(displayName, "glazed", "glz");
         displayName = abbreviate(displayName, "terracotta", "terracota");
@@ -241,9 +240,9 @@ public class CommandScoreboardStats extends CommandBase {
         return s.length() > 32 && s.contains(from) ? s.replace(from, to) : s;
     }
 
-    private static boolean isObjectiveOnDisplay(ScoreObjective obj, Scoreboard scoreboard) {
+    private static boolean isObjectiveOnDisplay(ScoreboardObjective obj, Scoreboard scoreboard) {
         for (int i = 0; i <= 2; i++) {
-            if (obj.equals(scoreboard.getObjectiveInDisplaySlot(i))) {
+            if (obj.equals(scoreboard.getDisplayObjective(i))) {
                 return true;
             }
         }
@@ -251,24 +250,24 @@ public class CommandScoreboardStats extends CommandBase {
     }
 
     private static void deleteAllScores(Scoreboard scoreboard) {
-        List<ScoreObjective> toRemove = new ArrayList<>();
-        for (ScoreObjective obj : scoreboard.getScoreObjectives()) {
+        List<ScoreboardObjective> toRemove = new ArrayList<>();
+        for (ScoreboardObjective obj : scoreboard.getObjectives()) {
             if (obj.getName().startsWith("st.")) {
                 toRemove.add(obj);
             }
         }
-        for (ScoreObjective obj : toRemove) {
+        for (ScoreboardObjective obj : toRemove) {
             scoreboard.removeObjective(obj);
         }
         for (int i = 0; i <= 2; i++) {
-            scoreboard.setObjectiveInDisplaySlot(i, null);
+            scoreboard.setDisplayObjective(i, null);
         }
     }
 
     private static void checkAndDeleteScoreOnDisplay(int slot, Scoreboard scoreboard) throws CommandException {
-        ScoreObjective current = scoreboard.getObjectiveInDisplaySlot(slot);
+        ScoreboardObjective current = scoreboard.getDisplayObjective(slot);
         if (current == null) {
-            throw new SyntaxErrorException("There is no scoreboard to clear");
+            throw new CommandSyntaxException("There is no scoreboard to clear");
         }
         if (current.getName().startsWith("st.")) {
             scoreboard.removeObjective(current);
@@ -278,7 +277,7 @@ public class CommandScoreboardStats extends CommandBase {
     }
 
     @Override
-    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
+    public List<String> getSuggestions(MinecraftServer server, CommandSource sender, String[] args, @Nullable BlockPos targetPos) {
         if (!SingleplayerCarpetSettings.scoreboardStats) {
             return Collections.emptyList();
         }
@@ -287,7 +286,7 @@ public class CommandScoreboardStats extends CommandBase {
             options.add("clear");
             options.add("health");
             options.add("playedOneMinute");
-            Set<String> keys = IScoreCriteria.INSTANCES.keySet();
+            Set<String> keys = ScoreboardCriterion.BY_NAME.keySet();
             for (String key : keys) {
                 String[] parts = key.split("\\.");
                 if (parts.length >= 2 && "stat".equals(parts[0])) {
@@ -314,13 +313,13 @@ public class CommandScoreboardStats extends CommandBase {
                     options.add(opt.toString());
                 }
             }
-            return getListOfStringsMatchingLastWord(args, options);
+            return suggestMatching(args, options);
         }
         if (args.length == 2) {
             if ("clear".equalsIgnoreCase(args[0])) {
-                return getListOfStringsMatchingLastWord(args, "sidebar", "list", "belowName", "all");
+                return suggestMatching(args, "sidebar", "list", "belowName", "all");
             }
-            return getListOfStringsMatchingLastWord(args, "sidebar", "list", "belowName");
+            return suggestMatching(args, "sidebar", "list", "belowName");
         }
         return Collections.emptyList();
     }

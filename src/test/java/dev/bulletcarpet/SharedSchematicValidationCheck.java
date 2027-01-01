@@ -2,7 +2,7 @@ package dev.bulletcarpet;
 
 import java.io.*;
 import java.nio.file.*;
-import net.minecraft.init.Bootstrap;
+import net.minecraft.Bootstrap;
 import net.minecraft.nbt.*;
 
 public final class SharedSchematicValidationCheck {
@@ -13,23 +13,23 @@ public final class SharedSchematicValidationCheck {
         try { action.run(); throw new AssertionError("Malformed shared data accepted"); }
         catch (IOException | IllegalArgumentException expected) {}
     }
-    private static NBTTagCompound position(int x, int y, int z) {
-        NBTTagCompound tag = new NBTTagCompound(); tag.setInteger("x", x); tag.setInteger("y", y); tag.setInteger("z", z); return tag;
+    private static NbtCompound position(int x, int y, int z) {
+        NbtCompound tag = new NbtCompound(); tag.putInt("x", x); tag.putInt("y", y); tag.putInt("z", z); return tag;
     }
-    private static NBTTagCompound fixture(int sx, int sy, int sz) {
-        NBTTagCompound file = new NBTTagCompound(), regions = new NBTTagCompound(), region = new NBTTagCompound();
-        file.setInteger("Version", 4); file.setTag("Metadata", new NBTTagCompound());
-        region.setTag("Position", position(0, 0, 0)); region.setTag("Size", position(sx * 3, sy, sz));
-        NBTTagList palette = new NBTTagList();
-        for (String name : new String[] {"minecraft:stone", "minecraft:dirt", "minecraft:chest"}) { NBTTagCompound state = new NBTTagCompound(); state.setString("Name", name); palette.appendTag(state); }
-        region.setTag("BlockStatePalette", palette); region.setTag("BlockStates", new NBTTagLongArray(new long[] {36}));
-        NBTTagList tiles = new NBTTagList(); NBTTagCompound tile = position(2, 0, 0); tile.setString("id", "minecraft:chest"); tiles.appendTag(tile); region.setTag("TileEntities", tiles);
-        regions.setTag("fixture", region); file.setTag("Regions", regions); return file;
+    private static NbtCompound fixture(int sx, int sy, int sz) {
+        NbtCompound file = new NbtCompound(), regions = new NbtCompound(), region = new NbtCompound();
+        file.putInt("Version", 4); file.put("Metadata", new NbtCompound());
+        region.put("Position", position(0, 0, 0)); region.put("Size", position(sx * 3, sy, sz));
+        NbtList palette = new NbtList();
+        for (String name : new String[] {"minecraft:stone", "minecraft:dirt", "minecraft:chest"}) { NbtCompound state = new NbtCompound(); state.putString("Name", name); palette.addElement(state); }
+        region.put("BlockStatePalette", palette); region.put("BlockStates", new NbtLongArray(new long[] {36}));
+        NbtList tiles = new NbtList(); NbtCompound tile = position(2, 0, 0); tile.putString("id", "minecraft:chest"); tiles.addElement(tile); region.put("TileEntities", tiles);
+        regions.put("fixture", region); file.put("Regions", regions); return file;
     }
-    private static void validate(NBTTagCompound data, String placement) throws Exception {
+    private static void validate(NbtCompound data, String placement) throws Exception {
         Path file = Files.createTempFile("kisde-client-validation-", ".litematic");
         try {
-            try (OutputStream output = Files.newOutputStream(file)) { CompressedStreamTools.writeCompressed(data, output); }
+            try (OutputStream output = Files.newOutputStream(file)) { NbtIo.writeCompressed(data, output); }
             SharedSchematicValidation.validate(file, placement);
         } finally { Files.deleteIfExists(file); }
     }
@@ -47,32 +47,32 @@ public final class SharedSchematicValidationCheck {
                 }
                 output.writeByte(0);
             }
-            NBTTagCompound tag = SharedSchematicValidation.readNbt(file, Long.MAX_VALUE);
-            java.lang.reflect.Field data = java.util.Arrays.stream(NBTTagLongArray.class.getDeclaredFields())
+            NbtCompound tag = SharedSchematicValidation.readNbt(file, Long.MAX_VALUE);
+            java.lang.reflect.Field data = java.util.Arrays.stream(NbtLongArray.class.getDeclaredFields())
                     .filter(field -> field.getType() == long[].class).findFirst().get();
             data.setAccessible(true);
-            check(((long[]) data.get(tag.getTag("BlockStates"))).length == length, "Large NBT array did not load intact");
+            check(((long[]) data.get(tag.get("BlockStates"))).length == length, "Large NBT array did not load intact");
         } finally { Files.deleteIfExists(file); }
     }
     public static void main(String[] args) throws Exception {
         CaptureHeartbeatCheck.run();
-        Bootstrap.register();
+        Bootstrap.init();
         for (int x : new int[] {-1, 1}) for (int y : new int[] {-1, 1}) for (int z : new int[] {-1, 1}) validate(fixture(x, y, z), PLACEMENT);
-        NBTTagCompound bad = fixture(1, 1, 1); bad.getCompoundTag("Regions").getCompoundTag("fixture").setTag("BlockStates", new NBTTagLongArray(new long[0]));
-        final NBTTagCompound shortStates = bad; rejected(() -> validate(shortStates, PLACEMENT));
-        bad = fixture(1, 1, 1); bad.getCompoundTag("Regions").getCompoundTag("fixture").setTag("BlockStates", new NBTTagLongArray(new long[] {3}));
-        final NBTTagCompound badIndex = bad; rejected(() -> validate(badIndex, PLACEMENT));
-        bad = fixture(1, 1, 1); bad.getCompoundTag("Regions").getCompoundTag("fixture").getTagList("BlockStatePalette", 10).getCompoundTagAt(0).setString("Name", "minecraft:does_not_exist");
-        final NBTTagCompound unknown = bad; rejected(() -> validate(unknown, PLACEMENT));
-        bad = fixture(1, 1, 1); NBTTagCompound region = bad.getCompoundTag("Regions").getCompoundTag("fixture"); region.getTagList("TileEntities", 10).getCompoundTagAt(0).setInteger("x", 3);
-        final NBTTagCompound outsideTile = bad; rejected(() -> validate(outsideTile, PLACEMENT));
-        bad = fixture(1, 1, 1); region = bad.getCompoundTag("Regions").getCompoundTag("fixture"); region.getTagList("TileEntities", 10).appendTag(region.getTagList("TileEntities", 10).getCompoundTagAt(0).copy());
-        final NBTTagCompound duplicate = bad; rejected(() -> validate(duplicate, PLACEMENT));
-        bad = fixture(1, 1, 1); region = bad.getCompoundTag("Regions").getCompoundTag("fixture"); region.setTag("Size", position(4096, 1, 4096));
-        final NBTTagCompound chunks = bad; rejected(() -> validate(chunks, PLACEMENT));
-        bad = fixture(1, 1, 1); region = bad.getCompoundTag("Regions").getCompoundTag("fixture"); region.setTag("Size", position(256, 256, 256)); region.setTag("BlockStates", new NBTTagLongArray(new long[524288]));
-        bad.getCompoundTag("Regions").setTag("second", fixture(1, 1, 1).getCompoundTag("Regions").getCompoundTag("fixture"));
-        final NBTTagCompound aggregate = bad; rejected(() -> validate(aggregate, PLACEMENT));
+        NbtCompound bad = fixture(1, 1, 1); bad.getCompound("Regions").getCompound("fixture").put("BlockStates", new NbtLongArray(new long[0]));
+        final NbtCompound shortStates = bad; rejected(() -> validate(shortStates, PLACEMENT));
+        bad = fixture(1, 1, 1); bad.getCompound("Regions").getCompound("fixture").put("BlockStates", new NbtLongArray(new long[] {3}));
+        final NbtCompound badIndex = bad; rejected(() -> validate(badIndex, PLACEMENT));
+        bad = fixture(1, 1, 1); bad.getCompound("Regions").getCompound("fixture").getList("BlockStatePalette", 10).getCompound(0).putString("Name", "minecraft:does_not_exist");
+        final NbtCompound unknown = bad; rejected(() -> validate(unknown, PLACEMENT));
+        bad = fixture(1, 1, 1); NbtCompound region = bad.getCompound("Regions").getCompound("fixture"); region.getList("TileEntities", 10).getCompound(0).putInt("x", 3);
+        final NbtCompound outsideTile = bad; rejected(() -> validate(outsideTile, PLACEMENT));
+        bad = fixture(1, 1, 1); region = bad.getCompound("Regions").getCompound("fixture"); region.getList("TileEntities", 10).addElement(region.getList("TileEntities", 10).getCompound(0).copy());
+        final NbtCompound duplicate = bad; rejected(() -> validate(duplicate, PLACEMENT));
+        bad = fixture(1, 1, 1); region = bad.getCompound("Regions").getCompound("fixture"); region.put("Size", position(4096, 1, 4096));
+        final NbtCompound chunks = bad; rejected(() -> validate(chunks, PLACEMENT));
+        bad = fixture(1, 1, 1); region = bad.getCompound("Regions").getCompound("fixture"); region.put("Size", position(256, 256, 256)); region.put("BlockStates", new NbtLongArray(new long[524288]));
+        bad.getCompound("Regions").put("second", fixture(1, 1, 1).getCompound("Regions").getCompound("fixture"));
+        final NbtCompound aggregate = bad; rejected(() -> validate(aggregate, PLACEMENT));
         rejected(() -> SharedSchematicValidation.placement("{\"origin\":[0,256,0]}"));
         rejected(() -> SharedSchematicValidation.placement("{\"origin\":[0,64,0],\"rotation\":\"INVALID\"}"));
         rejected(() -> SharedSchematicValidation.placement("{\"origin\":[18446744073709551616,64,0]}"));

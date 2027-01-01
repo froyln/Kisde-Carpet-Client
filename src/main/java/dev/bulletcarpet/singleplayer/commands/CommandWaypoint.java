@@ -2,15 +2,14 @@ package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.command.WrongUsageException;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.exception.IncorrectUsageException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.text.LiteralText;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
-
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class CommandWaypoint extends CommandBase {
+public class CommandWaypoint extends AbstractCommand {
     private static final class Waypoint {
         final String name;
         final int dimension;
@@ -48,7 +47,7 @@ public class CommandWaypoint extends CommandBase {
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/waypoint <add <name>|remove <name>|list|tp <name>>";
     }
 
@@ -58,33 +57,33 @@ public class CommandWaypoint extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.commandWaypoint;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.commandWaypoint) {
             throw new CommandException("/waypoint is disabled (/carpet commandWaypoint true)");
         }
         if (args.length == 0 || "list".equalsIgnoreCase(args[0])) {
             if (WAYPOINTS.isEmpty()) {
-                sender.sendMessage(new TextComponentString("No waypoints saved."));
+                sender.sendMessage(new LiteralText("No waypoints saved."));
                 return;
             }
-            sender.sendMessage(new TextComponentString("Waypoints:"));
+            sender.sendMessage(new LiteralText("Waypoints:"));
             for (Waypoint wp : WAYPOINTS.values()) {
-                sender.sendMessage(new TextComponentString(String.format(
+                sender.sendMessage(new LiteralText(String.format(
                         " - %s: dim %d (%.1f, %.1f, %.1f)", wp.name, wp.dimension, wp.x, wp.y, wp.z)));
             }
             return;
         }
         if ("add".equalsIgnoreCase(args[0]) && args.length == 2) {
-            EntityPlayerMP player = getCommandSenderAsPlayer(sender);
-            Waypoint wp = new Waypoint(args[1], player.dimension, player.posX, player.posY, player.posZ,
-                    player.rotationYaw, player.rotationPitch);
+            ServerPlayerEntity player = asPlayer(sender);
+            Waypoint wp = new Waypoint(args[1], player.dimension, player.x, player.y, player.z,
+                    player.yaw, player.pitch);
             WAYPOINTS.put(args[1], wp);
-            sender.sendMessage(new TextComponentString(String.format(
+            sender.sendMessage(new LiteralText(String.format(
                     "Added waypoint %s at (%.1f, %.1f, %.1f) in dim %d",
                     wp.name, wp.x, wp.y, wp.z, wp.dimension)));
             return;
@@ -93,34 +92,34 @@ public class CommandWaypoint extends CommandBase {
             if (WAYPOINTS.remove(args[1]) == null) {
                 throw new CommandException("Unknown waypoint: " + args[1]);
             }
-            sender.sendMessage(new TextComponentString("Removed waypoint " + args[1]));
+            sender.sendMessage(new LiteralText("Removed waypoint " + args[1]));
             return;
         }
         if ("tp".equalsIgnoreCase(args[0]) && args.length == 2) {
-            EntityPlayerMP player = getCommandSenderAsPlayer(sender);
+            ServerPlayerEntity player = asPlayer(sender);
             Waypoint wp = WAYPOINTS.get(args[1]);
             if (wp == null) {
                 throw new CommandException("Unknown waypoint: " + args[1]);
             }
             SingleplayerMixinState.teleportPlayerToPosition(
                     server, player, wp.dimension, wp.x, wp.y, wp.z, wp.yaw, wp.pitch);
-            sender.sendMessage(new TextComponentString("Teleported to waypoint " + wp.name));
+            sender.sendMessage(new LiteralText("Teleported to waypoint " + wp.name));
             return;
         }
-        throw new WrongUsageException(getUsage(sender));
+        throw new IncorrectUsageException(getUsage(sender));
     }
 
     @Override
-    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args,
+    public List<String> getSuggestions(MinecraftServer server, CommandSource sender, String[] args,
                                           @Nullable BlockPos targetPos) {
         if (!SingleplayerCarpetSettings.commandWaypoint) {
             return Collections.emptyList();
         }
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "add", "remove", "list", "tp");
+            return suggestMatching(args, "add", "remove", "list", "tp");
         }
         if (args.length == 2 && ("remove".equalsIgnoreCase(args[0]) || "tp".equalsIgnoreCase(args[0]))) {
-            return getListOfStringsMatchingLastWord(args, new ArrayList<>(WAYPOINTS.keySet()));
+            return suggestMatching(args, new ArrayList<>(WAYPOINTS.keySet()));
         }
         return Collections.emptyList();
     }

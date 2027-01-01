@@ -2,8 +2,8 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.village.VillageCollection;
 import net.minecraft.world.World;
+import net.minecraft.world.village.SavedVillageData;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -15,19 +15,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(VillageCollection.class)
+@Mixin(SavedVillageData.class)
 public abstract class VillageCollectionMixin {
     @Shadow
     private World world;
 
     @Shadow
     @Final
-    private List<BlockPos> villagerPositionsList;
+    private List<BlockPos> pendingUpdates;
 
     @Shadow
-    protected abstract void addDoorsAround(BlockPos central);
+    protected abstract void addOrUpdateDoorsAround(BlockPos central);
 
-    @ModifyConstant(method = "addToVillagerPositionList(Lnet/minecraft/util/math/BlockPos;)V", constant = @Constant(intValue = 64))
+    @ModifyConstant(method = "markForUpdate(Lnet/minecraft/util/math/BlockPos;)V", constant = @Constant(intValue = 64))
     private int kisde$villagerQueueLength(int original) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world)) {
             return SingleplayerCarpetSettings.villagerQueueLength;
@@ -35,12 +35,12 @@ public abstract class VillageCollectionMixin {
         return original;
     }
 
-    @Inject(method = "dropOldestVillagerPosition()V", at = @At("HEAD"))
+    @Inject(method = "runPendingUpdate()V", at = @At("HEAD"))
     private void kisde$disableVillagerQueue(CallbackInfo ci) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 && SingleplayerCarpetSettings.disableVillagerQueue) {
-            while (!this.villagerPositionsList.isEmpty()) {
-                this.addDoorsAround(this.villagerPositionsList.remove(0));
+            while (!this.pendingUpdates.isEmpty()) {
+                this.addOrUpdateDoorsAround(this.pendingUpdates.remove(0));
             }
         }
     }

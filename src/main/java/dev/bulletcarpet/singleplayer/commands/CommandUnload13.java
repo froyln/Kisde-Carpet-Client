@@ -1,21 +1,21 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.world.WorldServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.LiteralText;
 
-public class CommandUnload13 extends CommandBase {
+public class CommandUnload13 extends AbstractCommand {
     @Override
     public String getName() {
         return "unload13";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/unload13";
     }
 
@@ -25,21 +25,21 @@ public class CommandUnload13 extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.commandUnload;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.commandUnload) {
             throw new CommandException("/unload13 is disabled (/carpet commandUnload true)");
         }
-        WorldServer world = (WorldServer) sender.getEntityWorld();
-        int before = world.getChunkProvider().getLoadedChunkCount();
-        world.getChunkProvider().tick();
-        int after = world.getChunkProvider().getLoadedChunkCount();
-        sender.sendMessage(new TextComponentString(String.format(
+        ServerWorld world = (ServerWorld) sender.getCommandSourceWorld();
+        int before = world.getChunkSource().size();
+        world.getChunkSource().tick();
+        int after = world.getChunkSource().size();
+        sender.sendMessage(new LiteralText(String.format(
                 "Unload13 dim %d: %d -> %d loaded chunks",
-                world.provider.getDimensionType().getId(), before, after)));
+                world.dimension.getType().getId(), before, after)));
     }
 }

@@ -3,9 +3,9 @@ package dev.bulletcarpet.mixin.singleplayer;
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.block.Block;
-import net.minecraft.command.CommandFill;
-import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.FillCommand;
+import net.minecraft.server.command.source.CommandSource;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,10 +14,10 @@ import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(CommandFill.class)
+@Mixin(FillCommand.class)
 public abstract class CommandFillMixin {
-    @ModifyConstant(method = "execute", constant = @Constant(intValue = 32768))
-    private int kisde$customFillLimit(int original, MinecraftServer server, ICommandSender sender, String[] args) {
+    @ModifyConstant(method = "run", constant = @Constant(intValue = 32768))
+    private int kisde$customFillLimit(int original, MinecraftServer server, CommandSource sender, String[] args) {
         if (SingleplayerCarpetServer.isActiveFor(server)) {
             return SingleplayerCarpetSettings.fillLimit;
         }
@@ -25,12 +25,12 @@ public abstract class CommandFillMixin {
     }
 
     @Redirect(
-            method = "execute",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;notifyNeighborsRespectDebug(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Z)V")
+            method = "run",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;onBlockChanged(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Z)V")
     )
     private void kisde$fillUpdates(World world, BlockPos pos, Block blockType, boolean updateObservers) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld(world) || SingleplayerCarpetSettings.fillUpdates) {
-            world.notifyNeighborsRespectDebug(pos, blockType, updateObservers);
+            world.onBlockChanged(pos, blockType, updateObservers);
         }
     }
 }

@@ -4,18 +4,18 @@ import com.mojang.authlib.GameProfile;
 import dev.bulletcarpet.mixin.singleplayer.ScoreCriteriaStatAccessor;
 import dev.bulletcarpet.singleplayer.fakeplayer.EntityPlayerMPFake;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.scoreboard.IScoreCriteria;
-import net.minecraft.scoreboard.Score;
-import net.minecraft.scoreboard.ScoreCriteriaReadOnly;
-import net.minecraft.scoreboard.ScoreCriteriaStat;
-import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.scoreboard.ScoreboardScore;
+import net.minecraft.scoreboard.criterion.ReadOnlyCriterion;
+import net.minecraft.scoreboard.criterion.ScoreboardCriterion;
+import net.minecraft.scoreboard.criterion.StatCriterion;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.stats.StatBase;
-import net.minecraft.stats.StatList;
-import net.minecraft.stats.StatisticsManager;
-import net.minecraft.stats.StatisticsManagerServer;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.server.stat.ServerPlayerStats;
+import net.minecraft.stat.PlayerStats;
+import net.minecraft.stat.Stat;
+import net.minecraft.stat.Stats;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -26,14 +26,14 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class StatHelper {
-    public static final IScoreCriteria DIG_ALL = new ScoreCriteriaReadOnly("stat.mineBlock.all");
+    public static final ScoreboardCriterion DIG_ALL = new ReadOnlyCriterion("stat.mineBlock.all");
     private static final Logger LOGGER = LogManager.getLogger("Kisde-Carpet");
 
     private StatHelper() {
     }
 
     public static File[] getStatFiles(MinecraftServer server) {
-        File statsDir = new File(server.getWorld(0).getSaveHandler().getWorldDirectory(), "stats");
+        File statsDir = new File(server.getWorld(0).getStorage().getDirectory(), "stats");
         File[] files = statsDir.listFiles(new FilenameFilter() {
             @Override
             public boolean accept(File dir, String name) {
@@ -43,24 +43,24 @@ public final class StatHelper {
         return files == null ? new File[0] : files;
     }
 
-    public static void initialize(Scoreboard scoreboard, MinecraftServer server, ScoreObjective objective) {
-        initializeWithDividerWithDifferentCriteria(scoreboard, server, objective, 1, objective.getCriteria());
+    public static void initialize(Scoreboard scoreboard, MinecraftServer server, ScoreboardObjective objective) {
+        initializeWithDividerWithDifferentCriteria(scoreboard, server, objective, 1, objective.getCriterion());
     }
 
     public static void initializeWithDividerWithDifferentCriteria(
             Scoreboard scoreboard, MinecraftServer server,
-            ScoreObjective objective, int divider, IScoreCriteria criteria) {
+            ScoreboardObjective objective, int divider, ScoreboardCriterion criteria) {
         if (objective == null || scoreboard.getObjective(objective.getName()) != objective) {
             return;
         }
         if (divider <= 0) {
             throw new IllegalArgumentException("Score divider must be positive");
         }
-        if (criteria != DIG_ALL && !(criteria instanceof ScoreCriteriaStat)) {
-            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+        if (criteria != DIG_ALL && !(criteria instanceof StatCriterion)) {
+            for (ServerPlayerEntity player : server.getPlayerManager().getAll()) {
                 if ("health".equals(criteria.getName())) {
-                    scoreboard.getOrCreateScore(player.getName(), objective)
-                            .setScorePoints((int) Math.ceil(player.getHealth()));
+                    scoreboard.getScore(player.getName(), objective)
+                            .set((int) Math.ceil(player.getHealth()));
                 }
             }
             return;
@@ -73,15 +73,15 @@ public final class StatHelper {
             try {
                 String filename = file.getName();
                 UUID uuid = UUID.fromString(filename.substring(0, filename.length() - 5));
-                EntityPlayerMP online = server.getPlayerList().getPlayerByUUID(uuid);
+                ServerPlayerEntity online = server.getPlayerManager().get(uuid);
                 if (online != null) {
-                    values.put(uuid, statisticValue(online.getStatFile(), criteria));
+                    values.put(uuid, statisticValue(online.getStats(), criteria));
                     names.put(uuid, online.getName());
                 } else {
-                    StatisticsManagerServer stats = new StatisticsManagerServer(server, file);
-                    stats.readStatFile();
+                    ServerPlayerStats stats = new ServerPlayerStats(server, file);
+                    stats.load();
                     values.put(uuid, statisticValue(stats, criteria));
-                    GameProfile profile = server.getPlayerProfileCache().getProfileByUUID(uuid);
+                    GameProfile profile = server.getGameProfileCache().get(uuid);
                     if (profile != null && profile.getName() != null) {
                         names.put(uuid, profile.getName());
                     }
@@ -91,14 +91,14 @@ public final class StatHelper {
             }
         }
 
-        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
-            values.put(player.getUniqueID(), statisticValue(player.getStatFile(), criteria));
-            names.put(player.getUniqueID(), player.getName());
+        for (ServerPlayerEntity player : server.getPlayerManager().getAll()) {
+            values.put(player.getUuid(), statisticValue(player.getStats(), criteria));
+            names.put(player.getUuid(), player.getName());
         }
 
         int total = 0;
         for (Map.Entry<UUID, Integer> entry : values.entrySet()) {
-            EntityPlayerMP player = server.getPlayerList().getPlayerByUUID(entry.getKey());
+            ServerPlayerEntity player = server.getPlayerManager().get(entry.getKey());
             if (criteria == DIG_ALL && !SingleplayerCarpetSettings.fakePlayerStats && player instanceof EntityPlayerMPFake) {
                 continue;
             }
@@ -108,45 +108,45 @@ public final class StatHelper {
                 continue;
             }
             if (value != 0 || player != null) {
-                scoreboard.getOrCreateScore(name, objective).setScorePoints(value);
+                scoreboard.getScore(name, objective).set(value);
                 total += value;
             }
         }
         if (criteria == DIG_ALL) {
             updateDigTotal(scoreboard, objective);
         } else {
-            scoreboard.getOrCreateScore("Total", objective).setScorePoints(total);
+            scoreboard.getScore("Total", objective).set(total);
         }
     }
 
-    public static int countMinedBlocks(StatisticsManager statistics) {
+    public static int countMinedBlocks(PlayerStats statistics) {
         long total = 0L;
-        for (StatBase stat : StatList.MINE_BLOCK_STATS) {
+        for (Stat stat : Stats.MINED) {
             if (stat != null) {
-                total += Math.max(0, statistics.readStat(stat));
+                total += Math.max(0, statistics.get(stat));
             }
         }
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
-    public static void onPlayerStatAdded(EntityPlayerMP player, StatBase stat, int amount) {
+    public static void onPlayerStatAdded(ServerPlayerEntity player, Stat stat, int amount) {
         if (player == null || stat == null || amount == 0) {
             return;
         }
         if (!SingleplayerCarpetSettings.fakePlayerStats && player instanceof EntityPlayerMPFake) {
             return;
         }
-        Scoreboard scoreboard = player.getWorldScoreboard();
+        Scoreboard scoreboard = player.getScoreboard();
         if (isMiningStat(stat)) {
-            for (ScoreObjective objective : scoreboard.getObjectivesFromCriteria(DIG_ALL)) {
-                scoreboard.getOrCreateScore(player.getName(), objective)
-                        .setScorePoints(countMinedBlocks(player.getStatFile()));
+            for (ScoreboardObjective objective : scoreboard.getObjectives(DIG_ALL)) {
+                scoreboard.getScore(player.getName(), objective)
+                        .set(countMinedBlocks(player.getStats()));
                 updateDigTotal(scoreboard, objective);
             }
         }
-        IScoreCriteria statCriteria = stat.getCriteria();
+        ScoreboardCriterion statCriteria = stat.getCriterion();
         if (statCriteria != null) {
-            for (ScoreObjective objective : scoreboard.getObjectivesFromCriteria(statCriteria)) {
+            for (ScoreboardObjective objective : scoreboard.getObjectives(statCriteria)) {
                 if (objective.getName().startsWith("st.")) {
                     updateTotalForObjective(scoreboard, objective);
                 }
@@ -154,29 +154,29 @@ public final class StatHelper {
         }
     }
 
-    private static boolean isMiningStat(StatBase stat) {
-        return stat.statId != null && stat.statId.startsWith("stat.mineBlock.");
+    private static boolean isMiningStat(Stat stat) {
+        return stat.key != null && stat.key.startsWith("stat.mineBlock.");
     }
 
-    private static int statisticValue(StatisticsManager statistics, IScoreCriteria criteria) {
+    private static int statisticValue(PlayerStats statistics, ScoreboardCriterion criteria) {
         if (criteria == DIG_ALL) {
             return countMinedBlocks(statistics);
         }
-        StatBase stat = ((ScoreCriteriaStatAccessor) criteria).kisde$getStat();
-        return stat == null ? 0 : statistics.readStat(stat);
+        Stat stat = ((ScoreCriteriaStatAccessor) criteria).kisde$getStat();
+        return stat == null ? 0 : statistics.get(stat);
     }
 
-    private static void updateDigTotal(Scoreboard scoreboard, ScoreObjective objective) {
+    private static void updateDigTotal(Scoreboard scoreboard, ScoreboardObjective objective) {
         updateTotalForObjective(scoreboard, objective);
     }
 
-    private static void updateTotalForObjective(Scoreboard scoreboard, ScoreObjective objective) {
+    private static void updateTotalForObjective(Scoreboard scoreboard, ScoreboardObjective objective) {
         long total = 0L;
-        for (Score score : scoreboard.getSortedScores(objective)) {
-            if (!"Total".equals(score.getPlayerName())) {
-                total += Math.max(0, score.getScorePoints());
+        for (ScoreboardScore score : scoreboard.getScores(objective)) {
+            if (!"Total".equals(score.getOwner())) {
+                total += Math.max(0, score.get());
             }
         }
-        scoreboard.getOrCreateScore("Total", objective).setScorePoints((int) Math.min(Integer.MAX_VALUE, total));
+        scoreboard.getScore("Total", objective).set((int) Math.min(Integer.MAX_VALUE, total));
     }
 }

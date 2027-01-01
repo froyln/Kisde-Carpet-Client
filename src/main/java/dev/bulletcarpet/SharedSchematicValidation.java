@@ -7,10 +7,10 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.zip.GZIPInputStream;
 import net.minecraft.nbt.*;
+import net.minecraft.resource.Identifier;
 import net.minecraft.block.Block;
-import net.minecraft.block.properties.IProperty;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.block.state.property.Property;
 
 public final class SharedSchematicValidation {
     private static final int MAX_FILE = 16 * 1024 * 1024, MAX_REGIONS = 32, MAX_BLOCKS = 16 * 1024 * 1024;
@@ -80,80 +80,80 @@ public final class SharedSchematicValidation {
         if (!Arrays.asList("NONE", "LEFT_RIGHT", "FRONT_BACK").contains(value)) throw new IllegalArgumentException("Invalid mirror");
         return value;
     }
-    public static NBTTagCompound readNbt(Path file, long limit) throws IOException {
+    public static NbtCompound readNbt(Path file, long limit) throws IOException {
         try (DataInputStream input = new DataInputStream(new GZIPInputStream(Files.newInputStream(file)))) {
-            NBTTagCompound tag = CompressedStreamTools.read(input, new NBTSizeTracker(limit));
+            NbtCompound tag = NbtIo.read(input, new NbtReadLimiter(limit));
             if (input.read() != -1) throw new IOException("Trailing schematic data");
             return tag;
         }
     }
     public static void validate(Path file, String placement) throws IOException {
         if (Files.size(file) <= 0 || Files.size(file) > MAX_FILE) throw new IllegalArgumentException("Invalid schematic file size");
-        NBTTagCompound tag = readNbt(file, 64L * 1024 * 1024);
-        if (tag.getInteger("Version") < 1 || tag.getInteger("Version") > 4 || !tag.hasKey("Regions", 10)) throw new IllegalArgumentException("Expected a supported 1.12.2 Litematica file");
-        NBTTagCompound metadata = tag.getCompoundTag("Metadata");
+        NbtCompound tag = readNbt(file, 64L * 1024 * 1024);
+        if (tag.getInt("Version") < 1 || tag.getInt("Version") > 4 || !tag.contains("Regions", 10)) throw new IllegalArgumentException("Expected a supported 1.12.2 Litematica file");
+        NbtCompound metadata = tag.getCompound("Metadata");
         if (metadata.getString("Name").length() > 256 || metadata.getString("Author").length() > 128 || metadata.getString("Description").length() > 8192) throw new IllegalArgumentException("Schematic metadata text too large");
-        NBTTagCompound regions = tag.getCompoundTag("Regions");
+        NbtCompound regions = tag.getCompound("Regions");
         if (regions.getSize() == 0 || regions.getSize() > MAX_REGIONS) throw new IllegalArgumentException("Invalid schematic region count");
         long total = 0, chunks = 0;
-        for (String key : regions.getKeySet()) {
-            if (key.isEmpty() || key.length() > 128 || !regions.hasKey(key, 10)) throw new IllegalArgumentException("Invalid region name");
-            NBTTagCompound region = regions.getCompoundTag(key), size = region.getCompoundTag("Size"), position = region.getCompoundTag("Position");
+        for (String key : regions.getKeys()) {
+            if (key.isEmpty() || key.length() > 128 || !regions.contains(key, 10)) throw new IllegalArgumentException("Invalid region name");
+            NbtCompound region = regions.getCompound(key), size = region.getCompound("Size"), position = region.getCompound("Position");
             for (String axis : new String[] {"x", "y", "z"}) {
-                if (!size.hasKey(axis, 3) || !position.hasKey(axis, 3) || Math.abs((long) position.getInteger(axis)) > 30000000) throw new IllegalArgumentException("Invalid region position or size");
+                if (!size.contains(axis, 3) || !position.contains(axis, 3) || Math.abs((long) position.getInt(axis)) > 30000000) throw new IllegalArgumentException("Invalid region position or size");
             }
-            long x = Math.abs((long) size.getInteger("x")), y = Math.abs((long) size.getInteger("y")), z = Math.abs((long) size.getInteger("z"));
+            long x = Math.abs((long) size.getInt("x")), y = Math.abs((long) size.getInt("y")), z = Math.abs((long) size.getInt("z"));
             if (x == 0 || y == 0 || z == 0 || x > 4096 || y > 256 || z > 4096) throw new IllegalArgumentException("Invalid region dimensions");
             long volume = x * y * z; total += volume; chunks += ((x + 30) / 16) * ((z + 30) / 16);
             if (total > MAX_BLOCKS || chunks > 16384) throw new IllegalArgumentException("Schematic exceeds render size limits");
-            NBTTagList palette = region.getTagList("BlockStatePalette", 10);
-            if (palette.tagCount() == 0 || palette.tagCount() > Math.min(volume, 65536)) throw new IllegalArgumentException("Invalid block palette");
-            for (int i = 0; i < palette.tagCount(); i++) {
-                NBTTagCompound state = palette.getCompoundTagAt(i);
-                if (!Block.REGISTRY.containsKey(new ResourceLocation(state.getString("Name")))) throw new IllegalArgumentException("Unknown block state");
+            NbtList palette = region.getList("BlockStatePalette", 10);
+            if (palette.size() == 0 || palette.size() > Math.min(volume, 65536)) throw new IllegalArgumentException("Invalid block palette");
+            for (int i = 0; i < palette.size(); i++) {
+                NbtCompound state = palette.getCompound(i);
+                if (!Block.REGISTRY.containsKey(new Identifier(state.getString("Name")))) throw new IllegalArgumentException("Unknown block state");
                 validateState(state);
             }
-            if (!region.hasKey("BlockStates", 12)) throw new IllegalArgumentException("Missing block data");
+            if (!region.contains("BlockStates", 12)) throw new IllegalArgumentException("Missing block data");
             long[] words;
-            try { Field data = Arrays.stream(NBTTagLongArray.class.getDeclaredFields()).filter(f -> f.getType() == long[].class).findFirst().orElseThrow(() -> new IllegalStateException("Missing packed block array")); data.setAccessible(true); words = (long[]) data.get(region.getTag("BlockStates")); }
+            try { Field data = Arrays.stream(NbtLongArray.class.getDeclaredFields()).filter(f -> f.getType() == long[].class).findFirst().orElseThrow(() -> new IllegalStateException("Missing packed block array")); data.setAccessible(true); words = (long[]) data.get(region.get("BlockStates")); }
             catch (ReflectiveOperationException e) { throw new IOException("Unable to read block data", e); }
-            int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(palette.tagCount() - 1));
+            int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(palette.size() - 1));
             if (words.length != (volume * bits + 63) / 64) throw new IllegalArgumentException("Incorrect packed block length");
             long mask = (1L << bits) - 1;
             for (long i = 0; i < volume; i++) {
                 long bit = i * bits; int word = (int) (bit >>> 6), offset = (int) (bit & 63); long id = words[word] >>> offset;
                 if (offset + bits > 64) id |= words[word + 1] << (64 - offset);
-                if ((id & mask) >= palette.tagCount()) throw new IllegalArgumentException("Invalid palette index");
+                if ((id & mask) >= palette.size()) throw new IllegalArgumentException("Invalid palette index");
             }
-            NBTTagList tiles = region.getTagList("TileEntities", 10); Set<Long> positions = new HashSet<>();
-            if (tiles.tagCount() > volume) throw new IllegalArgumentException("Too many block entities");
-            for (int i = 0; i < tiles.tagCount(); i++) {
-                NBTTagCompound tile = tiles.getCompoundTagAt(i); int tx = tile.getInteger("x"), ty = tile.getInteger("y"), tz = tile.getInteger("z");
-                if (!tile.hasKey("id", 8) || !tile.hasKey("x", 3) || !tile.hasKey("y", 3) || !tile.hasKey("z", 3) || tx < 0 || ty < 0 || tz < 0 || tx >= x || ty >= y || tz >= z || !positions.add((ty * z + tz) * x + tx)) throw new IllegalArgumentException("Invalid block entity position");
+            NbtList tiles = region.getList("TileEntities", 10); Set<Long> positions = new HashSet<>();
+            if (tiles.size() > volume) throw new IllegalArgumentException("Too many block entities");
+            for (int i = 0; i < tiles.size(); i++) {
+                NbtCompound tile = tiles.getCompound(i); int tx = tile.getInt("x"), ty = tile.getInt("y"), tz = tile.getInt("z");
+                if (!tile.contains("id", 8) || !tile.contains("x", 3) || !tile.contains("y", 3) || !tile.contains("z", 3) || tx < 0 || ty < 0 || tz < 0 || tx >= x || ty >= y || tz >= z || !positions.add((ty * z + tz) * x + tx)) throw new IllegalArgumentException("Invalid block entity position");
             }
         }
         JsonObject transform = new JsonParser().parse(placement(placement)).getAsJsonObject();
         if (transform.has("placements")) for (JsonElement item : transform.getAsJsonArray("placements")) {
-            if (!regions.hasKey(item.getAsJsonObject().get("name").getAsString(), 10)) throw new IllegalArgumentException("Placement refers to unknown subregion");
+            if (!regions.contains(item.getAsJsonObject().get("name").getAsString(), 10)) throw new IllegalArgumentException("Placement refers to unknown subregion");
         }
     }
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static void validateState(NBTTagCompound tag) {
-        if (!tag.hasKey("Name", 8)) throw new IllegalArgumentException("palette state has no name");
-        ResourceLocation name = new ResourceLocation(tag.getString("Name"));
+    public static void validateState(NbtCompound tag) {
+        if (!tag.contains("Name", 8)) throw new IllegalArgumentException("palette state has no name");
+        Identifier name = new Identifier(tag.getString("Name"));
         if (!Block.REGISTRY.containsKey(name)) throw new IllegalArgumentException("unknown block " + name);
-        Block block = Block.REGISTRY.getObject(name);
+        Block block = Block.REGISTRY.get(name);
         if (block == null) throw new IllegalArgumentException("unknown block " + name);
-        IBlockState state = block.getDefaultState();
-        if (tag.hasKey("Properties", 10)) {
-            NBTTagCompound properties = tag.getCompoundTag("Properties");
-            for (String key : properties.getKeySet()) {
-                if (!properties.hasKey(key, 8)) throw new IllegalArgumentException("invalid block property");
-                IProperty property = block.getBlockState().getProperty(key);
+        BlockState state = block.defaultState();
+        if (tag.contains("Properties", 10)) {
+            NbtCompound properties = tag.getCompound("Properties");
+            for (String key : properties.getKeys()) {
+                if (!properties.contains(key, 8)) throw new IllegalArgumentException("invalid block property");
+                Property property = block.stateDefinition().getProperty(key);
                 if (property == null) throw new IllegalArgumentException("unknown block property " + key);
-                com.google.common.base.Optional value = property.parseValue(properties.getString(key));
+                com.google.common.base.Optional value = property.getValue(properties.getString(key));
                 if (!value.isPresent()) throw new IllegalArgumentException("invalid block property value");
-                state = state.withProperty(property, (Comparable) value.get());
+                state = state.set(property, (Comparable) value.get());
             }
         }
     }

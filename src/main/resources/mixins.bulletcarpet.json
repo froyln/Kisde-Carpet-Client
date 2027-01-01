@@ -3,7 +3,6 @@
   "minVersion": "0.7.5",
   "compatibilityLevel": "JAVA_8",
   "package": "dev.bulletcarpet.mixin",
-  "refmap": "mixins.bulletcarpet.refmap.json",
   "mixins": [
     "SchematicSavePacketHandlerMixin",
     "SaveSchematicFromAreaScreenMixin",
@@ -17,9 +16,6 @@
     "TaskPasteSchematicPerChunkBaseAccessor",
     "WorldAccessor",
     "InventoryRenderUtilsMixin",
-    "CarpetStructureRequestMixin",
-    "CarpetClientPacketFanoutMixin",
-    "CarpetLiteLoaderPayloadFanoutMixin",
     "ServerInventoryPayloadMixin",
     "GuiIngameScoreboardMixin",
     "SharedSchematicsMenuMixin",

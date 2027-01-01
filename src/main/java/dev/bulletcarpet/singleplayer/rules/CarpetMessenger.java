@@ -1,18 +1,18 @@
 package dev.bulletcarpet.singleplayer.rules;
 
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.Style;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.util.text.event.ClickEvent;
-import net.minecraft.util.text.event.HoverEvent;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.Formatting;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
 
 public final class CarpetMessenger {
     private CarpetMessenger() {
     }
 
-    public static ITextComponent text(String text, TextFormatting color, boolean bold, boolean underline) {
-        TextComponentString component = new TextComponentString(text);
+    public static Text text(String text, Formatting color, boolean bold, boolean underline) {
+        LiteralText component = new LiteralText(text);
         Style style = new Style();
         if (color != null) {
             style.setColor(color);
@@ -27,12 +27,12 @@ public final class CarpetMessenger {
         return component;
     }
 
-    public static ITextComponent clickable(String text, TextFormatting color, boolean bold, boolean underline,
+    public static Text clickable(String text, Formatting color, boolean bold, boolean underline,
                                            String hoverText, ClickEvent.Action action, String command) {
-        ITextComponent component = text(text, color, bold, underline);
+        Text component = text(text, color, bold, underline);
         Style style = component.getStyle();
         if (hoverText != null) {
-            style.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new TextComponentString(hoverText)));
+            style.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new LiteralText(hoverText)));
         }
         if (action != null && command != null) {
             style.setClickEvent(new ClickEvent(action, command));

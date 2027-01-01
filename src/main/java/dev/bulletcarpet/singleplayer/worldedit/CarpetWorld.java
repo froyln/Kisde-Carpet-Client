@@ -33,25 +33,25 @@ import com.sk89q.worldedit.world.registry.WorldData;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityList;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.item.EntityItemFrame;
-import net.minecraft.init.Blocks;
-import net.minecraft.inventory.IInventory;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.entity.Entities;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.decoration.ItemFrameEntity;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.resource.Identifier;
+import net.minecraft.server.world.chunk.ServerChunkCache;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.EnumSkyBlock;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.LightType;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.IChunkProvider;
-import net.minecraft.world.gen.ChunkProviderServer;
+import net.minecraft.world.chunk.ChunkSource;
+import net.minecraft.world.chunk.WorldChunk;
 
 /**
  * An adapter to Minecraft worlds for WorldEdit.
@@ -104,7 +104,7 @@ class CarpetWorld extends AbstractWorld {
 
     @Override
     public String getName() {
-        return getWorld().getWorldInfo().getWorldName();
+        return getWorld().getData().getName();
     }
 
     @Override
@@ -118,37 +118,37 @@ class CarpetWorld extends AbstractWorld {
         int z = position.getBlockZ();
 
         // First set the block
-        Chunk chunk = world.getChunk(x >> 4, z >> 4);
-        IBlockState oldState = Blocks.AIR.getDefaultState();
+        WorldChunk chunk = world.getChunkAt(x >> 4, z >> 4);
+        BlockState oldState = Blocks.AIR.defaultState();
 
         if (notifyAndLight) {
             oldState = chunk.getBlockState(x & 15, y, z & 15);
         }
 
-        IBlockState newState = Block.getBlockById(block.getId()).getStateFromMeta(block.getData());
+        BlockState newState = Block.byId(block.getId()).getStateFromMetadata(block.getData());
         boolean successful = chunk.setBlockState(new BlockPos(x & 15, y, z & 15), newState) != null;
 
         // Create the TileEntity
         if (successful) {
             CompoundTag tag = block.getNbtData();
             if (tag != null) {
-                NBTTagCompound nativeTag = NBTConverter.toNative(tag);
-                nativeTag.setString("id", block.getNbtId());
+                NbtCompound nativeTag = NBTConverter.toNative(tag);
+                nativeTag.putString("id", block.getNbtId());
                 TileEntityUtils.setTileEntity(getWorld(), position, nativeTag);
             }
         }
 
         BlockPos pos = new BlockPos(x, y, z);
         if (notifyAndLight) {
-            if (newState.getLightOpacity() != oldState.getLightOpacity() || newState.getLightValue() != oldState.getLightValue())
+            if (newState.getOpacity() != oldState.getOpacity() || newState.getLight() != oldState.getLight())
                 world.checkLight(pos);
         }
-        world.notifyBlockUpdate(pos, oldState, newState, 3);
+        world.notifyBlockChanged(pos, oldState, newState, 3);
         if (notifyAndLight) {
-            world.notifyNeighborsRespectDebug(pos, oldState.getBlock(), true);
+            world.onBlockChanged(pos, oldState.getBlock(), true);
 
-            if (newState.hasComparatorInputOverride()) {
-                world.updateComparatorOutputLevel(pos, newState.getBlock());
+            if (newState.isAnalogSignalSource()) {
+                world.updateNeighborComparators(pos, newState.getBlock());
             }
         }
 
@@ -158,18 +158,18 @@ class CarpetWorld extends AbstractWorld {
     @Override
     public int getBlockLightLevel(Vector position) {
         checkNotNull(position);
-        return getWorld().getLightFor(EnumSkyBlock.BLOCK, new BlockPos(position.getBlockX(), position.getBlockY(), position.getBlockZ()));
+        return getWorld().getLight(LightType.BLOCK, new BlockPos(position.getBlockX(), position.getBlockY(), position.getBlockZ()));
     }
 
     @Override
     public boolean clearContainerBlockContents(Vector position) {
         checkNotNull(position);
-        TileEntity tile = getWorld().getTileEntity(new BlockPos(position.getBlockX(), position.getBlockY(), position.getBlockZ()));
-        if ((tile instanceof IInventory)) {
-            IInventory inv = (IInventory) tile;
-            int size = inv.getSizeInventory();
+        BlockEntity tile = getWorld().getBlockEntity(new BlockPos(position.getBlockX(), position.getBlockY(), position.getBlockZ()));
+        if ((tile instanceof Inventory)) {
+            Inventory inv = (Inventory) tile;
+            int size = inv.getSize();
             for (int i = 0; i < size; i++) {
-                inv.setInventorySlotContents(i, ItemStack.EMPTY);
+                inv.setItem(i, ItemStack.EMPTY);
             }
             return true;
         }
@@ -179,7 +179,7 @@ class CarpetWorld extends AbstractWorld {
     @Override
     public BaseBiome getBiome(Vector2D position) {
         checkNotNull(position);
-        return new BaseBiome(Biome.getIdForBiome(getWorld().getBiome(new BlockPos(position.getBlockX(), 0, position.getBlockZ()))));
+        return new BaseBiome(Biome.getId(getWorld().getBiome(new BlockPos(position.getBlockX(), 0, position.getBlockZ()))));
     }
 
     @Override
@@ -188,9 +188,9 @@ class CarpetWorld extends AbstractWorld {
         checkNotNull(biome);
 
         BlockPos pos = new BlockPos(position.getBlockX(), 0, position.getBlockZ());
-        if (getWorld().isBlockLoaded(pos)) {
-            Chunk chunk = getWorld().getChunk(pos);
-            chunk.getBiomeArray()[((position.getBlockZ() & 0xF) << 4 | position.getBlockX() & 0xF)] = (byte) biome.getId();
+        if (getWorld().isChunkLoaded(pos)) {
+            WorldChunk chunk = getWorld().getChunk(pos);
+            chunk.getBiomes()[((position.getBlockZ() & 0xF) << 4 | position.getBlockX() & 0xF)] = (byte) biome.getId();
             return true;
         }
 
@@ -206,9 +206,9 @@ class CarpetWorld extends AbstractWorld {
             return;
         }
 
-        EntityItem entity = new EntityItem(getWorld(), position.getX(), position.getY(), position.getZ(), CarpetWorldEdit.toCarpetItemStack(item));
-        entity.setDefaultPickupDelay();
-        getWorld().spawnEntity(entity);
+        ItemEntity entity = new ItemEntity(getWorld(), position.getX(), position.getY(), position.getZ(), CarpetWorldEdit.toCarpetItemStack(item));
+        entity.setDefaultPickUpDelay();
+        getWorld().addEntity(entity);
     }
 
     @Override
@@ -228,25 +228,25 @@ class CarpetWorld extends AbstractWorld {
                 }
             }
             try {
-                IChunkProvider provider = getWorld().getChunkProvider();
-                if (!(provider instanceof ChunkProviderServer)) {
+                ChunkSource provider = getWorld().getChunkSource();
+                if (!(provider instanceof ServerChunkCache)) {
                     return false;
                 }
-                ChunkProviderServer chunkServer = (ChunkProviderServer) provider;
+                ServerChunkCache chunkServer = (ServerChunkCache) provider;
                 dev.bulletcarpet.mixin.singleplayer.ChunkProviderServerAccessor accessor =
                         (dev.bulletcarpet.mixin.singleplayer.ChunkProviderServerAccessor) chunkServer;
                 Set<Long> unloadQueue = accessor.kisde$getDroppedChunks();
-                Long2ObjectMap<Chunk> loadedMap = accessor.kisde$getLoadedChunks();
-                net.minecraft.world.gen.IChunkGenerator chunkGenerator = accessor.kisde$getChunkGenerator();
+                Long2ObjectMap<WorldChunk> loadedMap = accessor.kisde$getLoadedChunks();
+                net.minecraft.world.chunk.ChunkGenerator chunkGenerator = accessor.kisde$getChunkGenerator();
 
                 int cx = chunk.getBlockX();
                 int cz = chunk.getBlockZ();
-                long pos = ChunkPos.asLong(cx, cz);
-                Chunk mcChunk;
-                if (chunkServer.chunkExists(cx, cz)) {
-                    mcChunk = chunkServer.loadChunk(cx, cz);
+                long pos = ChunkPos.toLong(cx, cz);
+                WorldChunk mcChunk;
+                if (chunkServer.isChunkLoaded(cx, cz)) {
+                    mcChunk = chunkServer.getGeneratedChunk(cx, cz);
                     if (mcChunk != null) {
-                        mcChunk.onUnload();
+                        mcChunk.unload();
                     }
                 }
                 unloadQueue.remove(pos);
@@ -254,7 +254,7 @@ class CarpetWorld extends AbstractWorld {
                 mcChunk = chunkGenerator.generateChunk(cx, cz);
                 loadedMap.put(pos, mcChunk);
                 if (mcChunk != null) {
-                    mcChunk.onLoad();
+                    mcChunk.load();
                     mcChunk.populate(chunkServer, chunkGenerator);
                 }
             } catch (Throwable t) {
@@ -293,17 +293,17 @@ class CarpetWorld extends AbstractWorld {
 
     @Override
     public boolean isValidBlockType(int id) {
-        return (id == 0) || (net.minecraft.block.Block.getBlockById(id) != null);
+        return (id == 0) || (net.minecraft.block.Block.byId(id) != null);
     }
 
     @Override
     public BaseBlock getBlock(Vector position) {
         World world = getWorld();
         BlockPos pos = new BlockPos(position.getBlockX(), position.getBlockY(), position.getZ());
-        IBlockState state = world.getBlockState(pos);
-        int id = Block.getIdFromBlock(state.getBlock());
-        int data = state.getBlock().getMetaFromState(state);
-        TileEntity tile = getWorld().getTileEntity(pos);
+        BlockState state = world.getBlockState(pos);
+        int id = Block.getId(state.getBlock());
+        int data = state.getBlock().getMetadataFromState(state);
+        BlockEntity tile = getWorld().getBlockEntity(pos);
 
         if (tile != null) {
             return new TileEntityBaseBlock(id, data, tile);
@@ -315,9 +315,9 @@ class CarpetWorld extends AbstractWorld {
     @Override
     public BaseBlock getLazyBlock(Vector position) {
         World world = getWorld();
-        IBlockState state = world.getBlockState(new BlockPos(position.getBlockX(), position.getBlockY(), position.getBlockZ()));
-        int id = Block.getIdFromBlock(state.getBlock());
-        int data = state.getBlock().getMetaFromState(state);
+        BlockState state = world.getBlockState(new BlockPos(position.getBlockX(), position.getBlockY(), position.getBlockZ()));
+        int id = Block.getId(state.getBlock());
+        int data = state.getBlock().getMetadataFromState(state);
         return new LazyBlock(id, data, this, position);
     }
 
@@ -346,15 +346,15 @@ class CarpetWorld extends AbstractWorld {
     public List<? extends Entity> getEntities(Region region) {
         List<Entity> entities = new ArrayList<Entity>();
         World world = getWorld();
-        List<net.minecraft.entity.Entity> ents = world.loadedEntityList;
+        List<net.minecraft.entity.Entity> ents = world.entities;
         for (net.minecraft.entity.Entity entity : ents) {
-            if (SingleplayerCarpetSettings.worldEditItemFrameFix && entity instanceof EntityItemFrame) {
-                EntityItemFrame frame = (EntityItemFrame) entity;
-                if (frame.isDead || frame.facingDirection == null) {
+            if (SingleplayerCarpetSettings.worldEditItemFrameFix && entity instanceof ItemFrameEntity) {
+                ItemFrameEntity frame = (ItemFrameEntity) entity;
+                if (frame.removed || frame.dir == null) {
                     continue;
                 }
-                BlockPos anchor = frame.getHangingPosition();
-                BlockPos support = anchor.offset(frame.facingDirection.getOpposite());
+                BlockPos anchor = frame.getBlockPos();
+                BlockPos support = anchor.offset(frame.dir.getOpposite());
                 Vector anchorVector = new Vector(anchor.getX(), anchor.getY(), anchor.getZ());
                 Vector supportVector = new Vector(support.getX(), support.getY(), support.getZ());
                 if (region.contains(anchorVector)) {
@@ -362,7 +362,7 @@ class CarpetWorld extends AbstractWorld {
                 } else if (region.contains(supportVector)) {
                     entities.add(new CarpetEntity(frame, supportVector));
                 }
-            } else if (region.contains(new Vector(entity.posX, entity.posY, entity.posZ))) {
+            } else if (region.contains(new Vector(entity.x, entity.y, entity.z))) {
                 entities.add(new CarpetEntity(entity));
             }
         }
@@ -372,7 +372,7 @@ class CarpetWorld extends AbstractWorld {
     @Override
     public List<? extends Entity> getEntities() {
         List<Entity> entities = new ArrayList<Entity>();
-        for (Object entity : getWorld().loadedEntityList) {
+        for (Object entity : getWorld().entities) {
             entities.add(new CarpetEntity((net.minecraft.entity.Entity) entity));
         }
         return entities;
@@ -386,29 +386,29 @@ class CarpetWorld extends AbstractWorld {
         if (SingleplayerCarpetSettings.worldEditItemFrameFix && "ItemFrame".equals(typeId)) {
             typeId = "minecraft:item_frame";
         }
-        net.minecraft.entity.Entity createdEntity = EntityList.createEntityByIDFromName(new ResourceLocation(typeId), world);
+        net.minecraft.entity.Entity createdEntity = Entities.create(new Identifier(typeId), world);
         if (createdEntity != null) {
             CompoundTag nativeTag = entity.getNbtData();
-            boolean fixFrame = SingleplayerCarpetSettings.worldEditItemFrameFix && createdEntity instanceof EntityItemFrame;
+            boolean fixFrame = SingleplayerCarpetSettings.worldEditItemFrameFix && createdEntity instanceof ItemFrameEntity;
             boolean useAttachment = false;
             if (nativeTag != null) {
-                NBTTagCompound tag = NBTConverter.toNative(entity.getNbtData());
+                NbtCompound tag = NBTConverter.toNative(entity.getNbtData());
                 for (String name : Constants.NO_COPY_ENTITY_NBT_FIELDS) {
-                    tag.removeTag(name);
+                    tag.remove(name);
                 }
                 if (fixFrame) {
                     // WorldEdit 6.1 transforms location yaw but leaves the Minecraft Facing tag unchanged.
-                    tag.setByte("Facing", (byte) EnumFacing.fromAngle(location.getYaw()).getHorizontalIndex());
+                    tag.putByte("Facing", (byte) Direction.byRotation(location.getYaw()).getIdHorizontal());
                     useAttachment = tag.getBoolean(CarpetEntity.FRAME_ATTACHMENT);
                 }
-                createdEntity.readFromNBT(tag);
+                createdEntity.readNbt(tag);
             }
 
             if (!useAttachment) {
-                createdEntity.setLocationAndAngles(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+                createdEntity.setPositionAndAngles(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
             }
 
-            if (!world.spawnEntity(createdEntity) && fixFrame) {
+            if (!world.addEntity(createdEntity) && fixFrame) {
                 return null;
             }
             return new CarpetEntity(createdEntity);

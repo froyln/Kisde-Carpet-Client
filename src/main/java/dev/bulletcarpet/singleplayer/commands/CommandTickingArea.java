@@ -1,16 +1,15 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.exception.IncorrectUsageException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.LiteralText;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.world.WorldServer;
-
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class CommandTickingArea extends CommandBase {
+public class CommandTickingArea extends AbstractCommand {
     private static final class Area {
         final int dim;
         final ChunkPos pos;
@@ -48,13 +47,13 @@ public class CommandTickingArea extends CommandBase {
     }
 
     public static void tick(MinecraftServer server) {
-        if (!SingleplayerCarpetSettings.tickingAreas || AREAS.isEmpty() || (server.getTickCounter() % 40 != 0)) {
+        if (!SingleplayerCarpetSettings.tickingAreas || AREAS.isEmpty() || (server.getTicks() % 40 != 0)) {
             return;
         }
         for (Area area : AREAS.values()) {
-            WorldServer ws = server.getWorld(area.dim);
+            ServerWorld ws = server.getWorld(area.dim);
             if (ws != null) {
-                ws.getChunkProvider().loadChunk(area.pos.x, area.pos.z);
+                ws.getChunkSource().getGeneratedChunk(area.pos.x, area.pos.z);
             }
         }
     }
@@ -65,7 +64,7 @@ public class CommandTickingArea extends CommandBase {
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/tickingarea <add <name>|remove <name>|list>";
     }
 
@@ -75,35 +74,35 @@ public class CommandTickingArea extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
-        return SingleplayerCarpetSettings.tickingAreas && super.checkPermission(server, sender);
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
+        return SingleplayerCarpetSettings.tickingAreas && super.canUse(server, sender);
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.tickingAreas) {
             throw new CommandException("/tickingarea is disabled (/carpet tickingAreas true)");
         }
         if (args.length == 0 || "list".equalsIgnoreCase(args[0])) {
             if (AREAS.isEmpty()) {
-                sender.sendMessage(new TextComponentString("No ticking areas configured."));
+                sender.sendMessage(new LiteralText("No ticking areas configured."));
                 return;
             }
-            sender.sendMessage(new TextComponentString("Ticking areas:"));
+            sender.sendMessage(new LiteralText("Ticking areas:"));
             for (Map.Entry<String, Area> e : AREAS.entrySet()) {
-                sender.sendMessage(new TextComponentString(String.format(
+                sender.sendMessage(new LiteralText(String.format(
                         " - %s: dim %d chunk (%d, %d)",
                         e.getKey(), e.getValue().dim, e.getValue().pos.x, e.getValue().pos.z)));
             }
             return;
         }
         if ("add".equalsIgnoreCase(args[0]) && args.length == 2) {
-            WorldServer ws = (WorldServer) sender.getEntityWorld();
-            BlockPos pos = sender.getPosition();
-            Area area = new Area(ws.provider.getDimensionType().getId(), new ChunkPos(pos));
+            ServerWorld ws = (ServerWorld) sender.getCommandSourceWorld();
+            BlockPos pos = sender.getCommandSourceBlockPos();
+            Area area = new Area(ws.dimension.getType().getId(), new ChunkPos(pos));
             AREAS.put(args[1], area);
-            ws.getChunkProvider().loadChunk(area.pos.x, area.pos.z);
-            sender.sendMessage(new TextComponentString(String.format(
+            ws.getChunkSource().getGeneratedChunk(area.pos.x, area.pos.z);
+            sender.sendMessage(new LiteralText(String.format(
                     "Added ticking area %s at chunk (%d, %d)", args[1], area.pos.x, area.pos.z)));
             return;
         }
@@ -111,23 +110,23 @@ public class CommandTickingArea extends CommandBase {
             if (AREAS.remove(args[1]) == null) {
                 throw new CommandException("Unknown ticking area: " + args[1]);
             }
-            sender.sendMessage(new TextComponentString("Removed ticking area " + args[1]));
+            sender.sendMessage(new LiteralText("Removed ticking area " + args[1]));
             return;
         }
-        throw new WrongUsageException(getUsage(sender));
+        throw new IncorrectUsageException(getUsage(sender));
     }
 
     @Override
-    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args,
+    public List<String> getSuggestions(MinecraftServer server, CommandSource sender, String[] args,
                                           @Nullable BlockPos targetPos) {
         if (!SingleplayerCarpetSettings.tickingAreas) {
             return Collections.emptyList();
         }
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "add", "remove", "list");
+            return suggestMatching(args, "add", "remove", "list");
         }
         if (args.length == 2 && "remove".equalsIgnoreCase(args[0])) {
-            return getListOfStringsMatchingLastWord(args, new ArrayList<>(AREAS.keySet()));
+            return suggestMatching(args, new ArrayList<>(AREAS.keySet()));
         }
         return Collections.emptyList();
     }

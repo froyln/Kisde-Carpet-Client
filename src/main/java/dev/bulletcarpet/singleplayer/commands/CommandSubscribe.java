@@ -2,27 +2,26 @@ package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.helpers.CarefulDropHelper;
 import dev.bulletcarpet.singleplayer.rules.CarpetMessenger;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.command.WrongUsageException;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.exception.IncorrectUsageException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.text.Formatting;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextFormatting;
-
 import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.List;
 
-public class CommandSubscribe extends CommandBase {
+public class CommandSubscribe extends AbstractCommand {
     @Override
     public String getName() {
         return "subscribe";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/subscribe <carefulDrop|carefulBreak>";
     }
 
@@ -32,44 +31,44 @@ public class CommandSubscribe extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return true;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (args.length != 1) {
-            throw new WrongUsageException(getUsage(sender));
+            throw new IncorrectUsageException(getUsage(sender));
         }
-        EntityPlayerMP player = getCommandSenderAsPlayer(sender);
+        ServerPlayerEntity player = asPlayer(sender);
         if ("carefulDrop".equalsIgnoreCase(args[0])) {
-            boolean subscribed = CarefulDropHelper.toggleSubscription(player.getUniqueID());
+            boolean subscribed = CarefulDropHelper.toggleSubscription(player.getUuid());
             sender.sendMessage(CarpetMessenger.text(
                     (subscribed ? "Subscribed to " : "Unsubscribed from ") + "carefulDrop",
-                    subscribed ? TextFormatting.GREEN : TextFormatting.YELLOW,
+                    subscribed ? Formatting.GREEN : Formatting.YELLOW,
                     false,
                     false
             ));
             return;
         }
         if ("carefulBreak".equalsIgnoreCase(args[0])) {
-            boolean subscribed = CarefulDropHelper.toggleBreakSubscription(player.getUniqueID());
+            boolean subscribed = CarefulDropHelper.toggleBreakSubscription(player.getUuid());
             sender.sendMessage(CarpetMessenger.text(
                     (subscribed ? "Subscribed to " : "Unsubscribed from ") + "carefulBreak",
-                    subscribed ? TextFormatting.GREEN : TextFormatting.YELLOW,
+                    subscribed ? Formatting.GREEN : Formatting.YELLOW,
                     false,
                     false
             ));
             return;
         }
-        throw new WrongUsageException(getUsage(sender));
+        throw new IncorrectUsageException(getUsage(sender));
     }
 
     @Override
-    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args,
+    public List<String> getSuggestions(MinecraftServer server, CommandSource sender, String[] args,
                                           @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "carefulDrop", "carefulBreak");
+            return suggestMatching(args, "carefulDrop", "carefulBreak");
         }
         return Collections.emptyList();
     }

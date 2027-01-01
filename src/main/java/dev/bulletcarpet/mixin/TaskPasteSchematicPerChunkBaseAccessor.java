@@ -1,7 +1,7 @@
 package dev.bulletcarpet.mixin;
 
-import fi.dy.masa.litematica.scheduler.tasks.TaskPasteSchematicPerChunkBase;
-import fi.dy.masa.litematica.util.ReplaceBehavior;
+import litematica.scheduler.tasks.TaskPasteSchematicPerChunkBase;
+import litematica.util.value.ReplaceBehavior;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 

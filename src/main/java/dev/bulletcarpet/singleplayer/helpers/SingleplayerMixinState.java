@@ -3,15 +3,15 @@ package dev.bulletcarpet.singleplayer.helpers;
 import dev.bulletcarpet.mixin.singleplayer.EntityAITasksAccessor;
 import dev.bulletcarpet.mixin.singleplayer.EntityRidingAccessor;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAITasks;
-import net.minecraft.entity.monster.EntityHusk;
-import net.minecraft.entity.monster.EntityShulker;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.network.play.server.SPacketRespawn;
+import net.minecraft.entity.ai.goal.Goal;
+import net.minecraft.entity.ai.goal.GoalSelector;
+import net.minecraft.entity.living.mob.monster.HuskEntity;
+import net.minecraft.entity.living.mob.monster.ShulkerEntity;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -51,8 +51,8 @@ public final class SingleplayerMixinState {
             return true;
         }
         if (dev.bulletcarpet.singleplayer.SingleplayerCarpetServer.isActiveForClient()) {
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
-            return mc != null && mc.isCallingFromMinecraftThread();
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            return mc != null && mc.isOnSameThread();
         }
         return false;
     }
@@ -82,7 +82,7 @@ public final class SingleplayerMixinState {
             return false;
         }
         for (Entity passenger : entity.getPassengers()) {
-            if (passenger instanceof net.minecraft.entity.player.EntityPlayer || hasPlayerPassenger(passenger)) {
+            if (passenger instanceof net.minecraft.entity.living.player.PlayerEntity || hasPlayerPassenger(passenger)) {
                 return true;
             }
         }
@@ -99,11 +99,11 @@ public final class SingleplayerMixinState {
     }
 
     public static void submitAsyncBeaconUpdate(final net.minecraft.world.World world, final BlockPos pos, final net.minecraft.block.Block block) {
-        net.minecraft.util.HttpUtil.DOWNLOADER_EXECUTOR.submit(new Runnable() {
+        net.minecraft.util.HttpUtil.DOWNLOAD_THREAD_FACTORY.submit(new Runnable() {
             @Override
             public void run() {
                 try {
-                    world.notifyNeighborsRespectDebug(pos, block, true);
+                    world.onBlockChanged(pos, block, true);
                 } catch (Throwable e) {
                     LOGGER.debug("asyncBeaconUpdates error at {}", pos, e);
                 }
@@ -122,18 +122,18 @@ public final class SingleplayerMixinState {
             new HashSet<>(Arrays.asList("gamemode", "tp", "teleport", "give", "setblock", "summon"))
     );
 
-    public static final List<Biome.SpawnListEntry> SHULKER_SPAWN =
-            Collections.singletonList(new Biome.SpawnListEntry(EntityShulker.class, 10, 4, 4));
+    public static final List<Biome.SpawnEntry> SHULKER_SPAWN =
+            Collections.singletonList(new Biome.SpawnEntry(ShulkerEntity.class, 10, 4, 4));
 
-    public static final List<Biome.SpawnListEntry> HUSK_SPAWN =
-            Collections.singletonList(new Biome.SpawnListEntry(EntityHusk.class, 10, 4, 4));
+    public static final List<Biome.SpawnEntry> HUSK_SPAWN =
+            Collections.singletonList(new Biome.SpawnEntry(HuskEntity.class, 10, 4, 4));
 
     private static volatile Field aiTaskActionField;
 
     private SingleplayerMixinState() {
     }
 
-    public static String describeExecutingTasks(EntityAITasks tasks) {
+    public static String describeExecutingTasks(GoalSelector tasks) {
         if (tasks == null) {
             return "";
         }
@@ -161,7 +161,7 @@ public final class SingleplayerMixinState {
         Field f = aiTaskActionField;
         if (f == null) {
             for (Field candidate : entry.getClass().getDeclaredFields()) {
-                if (EntityAIBase.class.isAssignableFrom(candidate.getType())) {
+                if (Goal.class.isAssignableFrom(candidate.getType())) {
                     candidate.setAccessible(true);
                     aiTaskActionField = candidate;
                     f = candidate;
@@ -179,47 +179,47 @@ public final class SingleplayerMixinState {
         }
     }
 
-    public static void teleportPlayerAcrossDimensions(MinecraftServer server, EntityPlayerMP player, EntityPlayerMP target) {
-        teleportPlayerToPosition(server, player, target.dimension, target.posX, target.posY, target.posZ,
-                target.rotationYaw, target.rotationPitch);
+    public static void teleportPlayerAcrossDimensions(MinecraftServer server, ServerPlayerEntity player, ServerPlayerEntity target) {
+        teleportPlayerToPosition(server, player, target.dimension, target.x, target.y, target.z,
+                target.yaw, target.pitch);
     }
 
-    public static void teleportPlayerToPosition(MinecraftServer server, EntityPlayerMP player,
+    public static void teleportPlayerToPosition(MinecraftServer server, ServerPlayerEntity player,
                                                 int dimension, double x, double y, double z,
                                                 float yaw, float pitch) {
         if (player.dimension == dimension) {
-            player.connection.setPlayerLocation(x, y, z, yaw, pitch);
+            player.networkHandler.teleport(x, y, z, yaw, pitch);
             return;
         }
-        WorldServer worldFrom = (WorldServer) player.world;
-        WorldServer worldTo = server.getWorld(dimension);
+        ServerWorld worldFrom = (ServerWorld) player.world;
+        ServerWorld worldTo = server.getWorld(dimension);
         if (worldTo == null) {
-            player.connection.setPlayerLocation(x, y, z, yaw, pitch);
+            player.networkHandler.teleport(x, y, z, yaw, pitch);
             return;
         }
         player.dimension = dimension;
 
-        player.connection.sendPacket(new SPacketRespawn(
+        player.networkHandler.sendPacket(new PlayerRespawnS2CPacket(
                 dimension,
                 worldFrom.getDifficulty(),
-                worldFrom.getWorldInfo().getTerrainType(),
-                player.interactionManager.getGameType()
+                worldFrom.getData().getGeneratorType(),
+                player.interactionManager.getGameMode()
         ));
-        server.getPlayerList().updatePermissionLevel(player);
-        worldFrom.removeEntityDangerously(player);
-        player.isDead = false;
-        player.setLocationAndAngles(x, y, z, yaw, pitch);
+        server.getPlayerManager().updatePermissions(player);
+        worldFrom.removeEntityNow(player);
+        player.removed = false;
+        player.setPositionAndAngles(x, y, z, yaw, pitch);
 
-        worldFrom.updateEntityWithOptionalForce(player, false);
-        worldTo.spawnEntity(player);
-        worldTo.updateEntityWithOptionalForce(player, false);
+        worldFrom.tickEntity(player, false);
+        worldTo.addEntity(player);
+        worldTo.tickEntity(player, false);
 
         player.setWorld(worldTo);
-        server.getPlayerList().preparePlayer(player, worldFrom);
+        server.getPlayerManager().onChangedDimension(player, worldFrom);
 
-        player.setPositionAndUpdate(x, y, z);
+        player.teleport(x, y, z);
         player.interactionManager.setWorld(worldTo);
-        server.getPlayerList().updateTimeAndWeatherForPlayer(player, worldTo);
-        server.getPlayerList().syncPlayerInventory(player);
+        server.getPlayerManager().sendWorldInfo(player, worldTo);
+        server.getPlayerManager().sendPlayerInfo(player);
     }
 }

@@ -1,12 +1,12 @@
 package dev.bulletcarpet.mixin;
 
-import fi.dy.masa.litematica.schematic.LitematicaSchematic;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.UUID;
+import litematica.schematic.LitematicaSchematic;
 
-@Mixin(value = fi.dy.masa.litematica.task.MultiplayerCreateSchematicTask.class, remap = false)
+@Mixin(value = litematica.task.MultiplayerCreateSchematicTask.class, remap = false)
 public interface MultiplayerCreateSchematicTaskAccessor {
     @Accessor(value = "schematic", remap = false)
     LitematicaSchematic bulletcarpet$getSchematic();

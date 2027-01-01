@@ -2,15 +2,15 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import dev.bulletcarpet.singleplayer.worldedit.WorldEditBridge;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.living.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.play.server.SPacketBlockChange;
-import net.minecraft.server.management.PlayerInteractionManager;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
+import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
+import net.minecraft.server.ServerPlayerInteractionManager;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,55 +19,55 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(PlayerInteractionManager.class)
+@Mixin(ServerPlayerInteractionManager.class)
 public abstract class PlayerInteractionWorldEditMixin {
     @Shadow
     public World world;
 
     @Shadow
-    public EntityPlayerMP player;
+    public ServerPlayerEntity player;
 
-    @Inject(method = "onBlockClicked(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)V", at = @At("HEAD"), cancellable = true)
-    private void kisde$worldEditLeftClick(BlockPos pos, EnumFacing side, CallbackInfo ci) {
+    @Inject(method = "startMiningBlock(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/Direction;)V", at = @At("HEAD"), cancellable = true)
+    private void kisde$worldEditLeftClick(BlockPos pos, Direction side, CallbackInfo ci) {
         if (this.player != null
                 && SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 && WorldEditBridge.worldEditEnabled()
                 && !WorldEditBridge.onLeftClickBlock(this.world, pos, this.player)) {
-            this.player.connection.sendPacket(new SPacketBlockChange(this.world, pos));
+            this.player.networkHandler.sendPacket(new BlockUpdateS2CPacket(this.world, pos));
             ci.cancel();
         }
     }
 
     @Inject(
-            method = "processRightClickBlock(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/EnumHand;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;FFF)Lnet/minecraft/util/EnumActionResult;",
+            method = "useBlock(Lnet/minecraft/entity/living/player/PlayerEntity;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/Direction;FFF)Lnet/minecraft/world/InteractionResult;",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void kisde$worldEditRightClickBlock(EntityPlayer player, World worldIn, ItemStack stack, EnumHand hand,
-                                                BlockPos pos, EnumFacing facing, float hitX, float hitY, float hitZ,
-                                                CallbackInfoReturnable<EnumActionResult> cir) {
-        if (hand == EnumHand.MAIN_HAND
-                && player instanceof EntityPlayerMP
+    private void kisde$worldEditRightClickBlock(PlayerEntity player, World worldIn, ItemStack stack, InteractionHand hand,
+                                                BlockPos pos, Direction facing, float hitX, float hitY, float hitZ,
+                                                CallbackInfoReturnable<InteractionResult> cir) {
+        if (hand == InteractionHand.MAIN_HAND
+                && player instanceof ServerPlayerEntity
                 && SingleplayerCarpetSettings.isActiveForServerWorld(worldIn)
                 && WorldEditBridge.worldEditEnabled()
-                && !WorldEditBridge.onRightClickBlock(worldIn, pos, (EntityPlayerMP) player)) {
-            cir.setReturnValue(EnumActionResult.SUCCESS);
+                && !WorldEditBridge.onRightClickBlock(worldIn, pos, (ServerPlayerEntity) player)) {
+            cir.setReturnValue(InteractionResult.SUCCESS);
         }
     }
 
     @Inject(
-            method = "processRightClick(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/EnumHand;)Lnet/minecraft/util/EnumActionResult;",
+            method = "useItem(Lnet/minecraft/entity/living/player/PlayerEntity;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void kisde$worldEditRightClickAir(EntityPlayer player, World worldIn, ItemStack stack, EnumHand hand,
-                                              CallbackInfoReturnable<EnumActionResult> cir) {
-        if (hand == EnumHand.MAIN_HAND
-                && player instanceof EntityPlayerMP
+    private void kisde$worldEditRightClickAir(PlayerEntity player, World worldIn, ItemStack stack, InteractionHand hand,
+                                              CallbackInfoReturnable<InteractionResult> cir) {
+        if (hand == InteractionHand.MAIN_HAND
+                && player instanceof ServerPlayerEntity
                 && SingleplayerCarpetSettings.isActiveForServerWorld(worldIn)
                 && WorldEditBridge.worldEditEnabled()
-                && !WorldEditBridge.onRightClickAir(worldIn, (EntityPlayerMP) player)) {
-            cir.setReturnValue(EnumActionResult.SUCCESS);
+                && !WorldEditBridge.onRightClickAir(worldIn, (ServerPlayerEntity) player)) {
+            cir.setReturnValue(InteractionResult.SUCCESS);
         }
     }
 }

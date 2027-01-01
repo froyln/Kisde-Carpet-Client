@@ -1,10 +1,10 @@
 package dev.bulletcarpet;
 
-import fi.dy.masa.litematica.scheduler.tasks.TaskPasteSchematicPerChunkCommand;
+import litematica.scheduler.tasks.TaskPasteSchematicPerChunkCommand;
 import net.minecraft.client.Minecraft;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.text.LiteralText;
 
 public final class AssistedPasteLifecycle {
     private static TaskPasteSchematicPerChunkCommand task;
@@ -26,22 +26,22 @@ public final class AssistedPasteLifecycle {
         }
     }
 
-    public static void onAck(PacketBuffer data) {
+    public static void onAck(PacketByteBuf data) {
         try {
-            NBTTagCompound ack = data.readCompoundTag();
-            if (ack == null || data.isReadable() || !ack.hasKey("Operation", 4) ||
-                    !ack.hasKey("Status", 8) || !ack.hasKey("Applied", 3) || !ack.hasKey("Message", 8)) return;
+            NbtCompound ack = data.readNbtCompound();
+            if (ack == null || data.isReadable() || !ack.contains("Operation", 4) ||
+                    !ack.contains("Status", 8) || !ack.contains("Applied", 3) || !ack.contains("Message", 8)) return;
             long ackOperation = ack.getLong("Operation");
             String status = ack.getString("Status");
-            int applied = ack.getInteger("Applied");
+            int applied = ack.getInt("Applied");
             String message = ack.getString("Message");
-            Minecraft.getMinecraft().addScheduledTask(() -> {
+            Minecraft.getInstance().execute(() -> {
                 if ("Rejected".equals(status)) {
                     if (rejectedOperation == ackOperation) return;
                     rejectedOperation = ackOperation;
                 }
-                if (Minecraft.getMinecraft().player != null) {
-                    Minecraft.getMinecraft().player.sendMessage(new TextComponentString("[Kisde-Carpet] " + message + " (" + applied + " updates)."));
+                if (Minecraft.getInstance().player != null) {
+                    Minecraft.getInstance().player.sendMessage(new LiteralText("[Kisde-Carpet] " + message + " (" + applied + " updates)."));
                 }
                 if ("Rejected".equals(status) && operation == ackOperation && task != null) {
                     ((AssistedPasteTask) task).bulletcarpet$markOperationClosed();

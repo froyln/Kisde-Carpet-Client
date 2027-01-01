@@ -2,8 +2,8 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.Explosion;
 import net.minecraft.world.World;
+import net.minecraft.world.explosion.Explosion;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,10 +23,10 @@ public abstract class ExplosionMixin {
 
     @Shadow
     @Final
-    private List<BlockPos> affectedBlockPositions;
+    private List<BlockPos> damagedBlocks;
 
     @Redirect(
-            method = "doExplosionA()V",
+            method = "damageEntities()V",
             at = @At(value = "INVOKE", target = "Ljava/util/Random;nextFloat()F", remap = false)
     )
     private float kisde$tntRandomRange(Random rand) {
@@ -37,11 +37,11 @@ public abstract class ExplosionMixin {
         return rand.nextFloat();
     }
 
-    @Inject(method = "doExplosionB(Z)V", at = @At("HEAD"))
+    @Inject(method = "damageBlocks(Z)V", at = @At("HEAD"))
     private void kisde$explosionNoBlockDamage(boolean spawnParticles, CallbackInfo ci) {
         if (SingleplayerCarpetSettings.isActiveForWorld(this.world)
                 && SingleplayerCarpetSettings.explosionNoBlockDamage) {
-            this.affectedBlockPositions.clear();
+            this.damagedBlocks.clear();
         }
     }
 }

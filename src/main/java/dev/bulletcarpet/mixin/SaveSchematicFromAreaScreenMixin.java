@@ -1,15 +1,6 @@
 package dev.bulletcarpet.mixin;
 
 import dev.bulletcarpet.LiteModBulletCarpet;
-import fi.dy.masa.litematica.gui.SaveSchematicFromAreaScreen;
-import fi.dy.masa.litematica.gui.SaveSchematicFromAreaScreen.SaveSide;
-import fi.dy.masa.litematica.selection.AreaSelection;
-import fi.dy.masa.litematica.schematic.util.SchematicSaveSettings;
-import fi.dy.masa.malilib.config.option.BooleanConfig;
-import fi.dy.masa.malilib.config.option.OptionListConfig;
-import fi.dy.masa.malilib.gui.widget.BooleanEditWidget;
-import fi.dy.masa.malilib.gui.widget.button.BooleanConfigButton;
-import fi.dy.masa.malilib.gui.widget.button.OptionListConfigButton;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,6 +10,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.nio.file.Path;
+import litematica.gui.SaveSchematicFromAreaScreen;
+import litematica.gui.SaveSchematicFromAreaScreen.SaveSide;
+import litematica.schematic.util.SchematicSaveSettings;
+import litematica.selection.AreaSelection;
+import malilib.config.option.BooleanConfig;
+import malilib.config.option.OptionListConfig;
+import malilib.gui.widget.BooleanEditWidget;
+import malilib.gui.widget.button.BooleanConfigButton;
+import malilib.gui.widget.button.OptionListConfigButton;
 
 @Mixin(value = SaveSchematicFromAreaScreen.class, remap = false)
 public abstract class SaveSchematicFromAreaScreenMixin {
@@ -65,7 +65,7 @@ public abstract class SaveSchematicFromAreaScreenMixin {
             this.settings.saveFromSchematicWorld.setBooleanValue(false);
             this.customSettingsEnabled.setBooleanValue(true);
         }
-        this.saveBlockEntitiesWidget.getLabelWidget().setLabelText(server && inventoryRules ? "Save inventories" : "litematica.button.schematic_save.save_block_entities");
+        this.saveBlockEntitiesWidget.getLabelWidget().translateSetLines(server && inventoryRules ? "Save inventories" : "litematica.button.schematic_save.save_block_entities");
         this.saveBlockEntitiesWidget.getButton().setEnabled(!server || (inventoryRules && LiteModBulletCarpet.canSaveInventories()));
         this.customSettingsButton.setEnabled(!server);
         for (BooleanEditWidget widget : new BooleanEditWidget[] {this.saveBlocksWidget,

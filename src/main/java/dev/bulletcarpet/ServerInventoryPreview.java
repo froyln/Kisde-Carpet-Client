@@ -2,14 +2,14 @@ package dev.bulletcarpet;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.packet.c2s.play.CustomPayloadC2SPacket;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityMinecartChest;
-import net.minecraft.entity.item.EntityMinecartHopper;
-import net.minecraft.entity.item.EntityMinecartContainer;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.network.play.client.CPacketCustomPayload;
+import net.minecraft.entity.vehicle.ChestMinecartEntity;
+import net.minecraft.entity.vehicle.HopperMinecartEntity;
+import net.minecraft.entity.vehicle.InventoryMinecartEntity;
 import net.minecraft.util.math.BlockPos;
 
 import java.lang.reflect.InvocationHandler;
@@ -60,7 +60,7 @@ public final class ServerInventoryPreview {
 
     private static Object createSnapshot(ItemStack[] stacks) {
         try {
-            Class<?> view = Class.forName("fi.dy.masa.malilib.util.inventory.InventoryView", false,
+            Class<?> view = Class.forName("malilib.util.inventory.InventoryView", false,
                     ServerInventoryPreview.class.getClassLoader());
             InvocationHandler handler = (proxy, method, args) -> {
                 if ("getSize".equals(method.getName())) return stacks.length;
@@ -77,7 +77,7 @@ public final class ServerInventoryPreview {
         }
     }
 
-    public void onCustomPayload(String channel, PacketBuffer data) {
+    public void onCustomPayload(String channel, PacketByteBuf data) {
         boolean entityResponse = ENTITY_RESPONSE.equals(channel);
         if (!RESPONSE.equals(channel) && !entityResponse) return;
         try {
@@ -85,7 +85,7 @@ public final class ServerInventoryPreview {
             UUID entityId = entityResponse ? new UUID(data.readLong(), data.readLong()) : null;
             BlockPos pos = entityResponse ? null : data.readBlockPos();
             int responseId = data.readInt();
-            NBTTagCompound snapshot = data.readCompoundTag();
+            NbtCompound snapshot = data.readNbtCompound();
             if (snapshot == null || data.isReadable() || responseId != pendingRequestId ||
                     !dimensionName.equals(dimensionName(dimension)) ||
                     (entityResponse ? !entityId.equals(targetEntity) : !pos.equals(target))) {
@@ -93,10 +93,10 @@ public final class ServerInventoryPreview {
             }
             boolean hasData = snapshot.getBoolean("Available");
             ItemStack[] parsed = hasData ? readItems(snapshot) : null;
-            Minecraft.getMinecraft().addScheduledTask(() -> {
+            Minecraft.getInstance().execute(() -> {
                 if (responseId != pendingRequestId ||
-                        (entityResponse ? !entityId.equals(targetEntity) : !pos.equals(target)) || Minecraft.getMinecraft().world == null ||
-                        Minecraft.getMinecraft().world.provider.getDimensionType().getId() != dimension) return;
+                        (entityResponse ? !entityId.equals(targetEntity) : !pos.equals(target)) || Minecraft.getInstance().world == null ||
+                        Minecraft.getInstance().world.dimension.getType().getId() != dimension) return;
                 available = hasData && parsed != null;
                 inventoryView = available ? createSnapshot(parsed) : null;
                 pendingRequestId = 0;
@@ -115,16 +115,16 @@ public final class ServerInventoryPreview {
     }
 
     public static Object getEntitySnapshot(Entity entity) {
-        trackTarget(null, entity.getUniqueID());
+        trackTarget(null, entity.getUuid());
         return getSnapshot();
     }
 
     private static void trackTarget(BlockPos block, UUID entity) {
-        Minecraft minecraft = Minecraft.getMinecraft();
-        int currentDimension = minecraft.world.provider.getDimensionType().getId();
+        Minecraft minecraft = Minecraft.getInstance();
+        int currentDimension = minecraft.world.dimension.getType().getId();
         if (currentDimension != dimension || !sameTarget(block, entity)) {
             dimension = currentDimension;
-            target = block == null ? null : block.toImmutable();
+            target = block == null ? null : block.immutable();
             targetEntity = entity;
             inventoryView = null;
             available = false;
@@ -153,15 +153,15 @@ public final class ServerInventoryPreview {
         pendingStartedAt = now;
         pendingRequestId = ++requestId;
         if (requestId == 0) pendingRequestId = ++requestId;
-        PacketBuffer request = new PacketBuffer(io.netty.buffer.Unpooled.buffer(12));
+        PacketByteBuf request = new PacketByteBuf(io.netty.buffer.Unpooled.buffer(12));
         request.writeInt(pendingRequestId);
         if (targetEntity != null) {
             request.writeLong(targetEntity.getMostSignificantBits());
             request.writeLong(targetEntity.getLeastSignificantBits());
-            minecraft.player.connection.sendPacket(new CPacketCustomPayload(ENTITY_REQUEST, request));
+            minecraft.player.networkHandler.sendPacket(new CustomPayloadC2SPacket(ENTITY_REQUEST, request));
         } else {
             request.writeBlockPos(target);
-            minecraft.player.connection.sendPacket(new CPacketCustomPayload(REQUEST, request));
+            minecraft.player.networkHandler.sendPacket(new CustomPayloadC2SPacket(REQUEST, request));
         }
     }
 
@@ -182,22 +182,22 @@ public final class ServerInventoryPreview {
     }
 
     public static boolean supportedMinecart(Entity entity) {
-        return entity != null && (entity.getClass() == EntityMinecartChest.class || entity.getClass() == EntityMinecartHopper.class) &&
-                entity instanceof EntityMinecartContainer;
+        return entity != null && (entity.getClass() == ChestMinecartEntity.class || entity.getClass() == HopperMinecartEntity.class) &&
+                entity instanceof InventoryMinecartEntity;
     }
 
-    private static ItemStack[] readItems(NBTTagCompound snapshot) {
-        int size = snapshot.getInteger("Size");
-        if (size < 0 || size > 54 || !snapshot.hasKey("Items", 9)) return null;
+    private static ItemStack[] readItems(NbtCompound snapshot) {
+        int size = snapshot.getInt("Size");
+        if (size < 0 || size > 54 || !snapshot.contains("Items", 9)) return null;
         ItemStack[] result = new ItemStack[size];
         Arrays.fill(result, ItemStack.EMPTY);
-        NBTTagList list = snapshot.getTagList("Items", 10);
-        if (list.tagCount() > size) return null;
+        NbtList list = snapshot.getList("Items", 10);
+        if (list.size() > size) return null;
         boolean[] seen = new boolean[size];
         try {
-            for (int i = 0; i < list.tagCount(); i++) {
-                NBTTagCompound itemTag = list.getCompoundTagAt(i);
-                if (!itemTag.hasKey("Slot", 1)) return null;
+            for (int i = 0; i < list.size(); i++) {
+                NbtCompound itemTag = list.getCompound(i);
+                if (!itemTag.contains("Slot", 1)) return null;
                 int slot = itemTag.getByte("Slot") & 255;
                 if (slot >= size || seen[slot]) return null;
                 ItemStack stack = new ItemStack(itemTag);

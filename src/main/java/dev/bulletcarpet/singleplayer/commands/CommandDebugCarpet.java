@@ -3,21 +3,21 @@ package dev.bulletcarpet.singleplayer.commands;
 import dev.bulletcarpet.singleplayer.fakeplayer.EntityPlayerMPFake;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import dev.bulletcarpet.singleplayer.worldedit.WorldEditBridge;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.text.LiteralText;
 
-public class CommandDebugCarpet extends CommandBase {
+public class CommandDebugCarpet extends AbstractCommand {
     @Override
     public String getName() {
         return "debugcarpet";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/debugcarpet";
     }
 
@@ -27,14 +27,14 @@ public class CommandDebugCarpet extends CommandBase {
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         int fakePlayers = 0;
-        for (EntityPlayerMP p : server.getPlayerList().getPlayers()) {
+        for (ServerPlayerEntity p : server.getPlayerManager().getAll()) {
             if (p instanceof EntityPlayerMPFake) {
                 fakePlayers++;
             }
         }
-        sender.sendMessage(new TextComponentString(String.format(
+        sender.sendMessage(new LiteralText(String.format(
                 "%s | Rules: %d (%d modified) | WorldEdit: %s (enabled=%s) | Fake players: %d | Locked: %s",
                 SingleplayerCarpetSettings.VERSION,
                 SingleplayerCarpetSettings.getAllRules().size(),

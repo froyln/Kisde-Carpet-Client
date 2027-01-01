@@ -1,21 +1,19 @@
 package dev.bulletcarpet.singleplayer.worldedit;
 
 import java.nio.charset.Charset;
-
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.packet.c2s.play.CustomPayloadC2SPacket;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 import com.sk89q.worldedit.LocalSession;
-
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.network.play.client.CPacketCustomPayload;
 
 class WECUIPacketHandler {
     public static final Charset UTF_8_CHARSET = Charset.forName("UTF-8");
 
-    public static void onCustomPayload(CPacketCustomPayload rawPacket, EntityPlayerMP player) {
-        String channel = rawPacket.getChannelName();
+    public static void onCustomPayload(CustomPayloadC2SPacket rawPacket, ServerPlayerEntity player) {
+        String channel = rawPacket.getChannel();
         if (CarpetWorldEdit.CUI_PLUGIN_CHANNEL.equals(channel)) {
             LocalSession session = CarpetWorldEdit.inst.getSession(player);
-            PacketBuffer buff = rawPacket.getBufferData();
+            PacketByteBuf buff = rawPacket.getData();
             int readerIndex = buff.readerIndex();
             byte[] bytes = new byte[buff.readableBytes()];
             buff.getBytes(readerIndex, bytes);
@@ -31,7 +29,7 @@ class WECUIPacketHandler {
             if (session.hasCUISupport()) {
                 return;
             }
-            PacketBuffer buff = rawPacket.getBufferData();
+            PacketByteBuf buff = rawPacket.getData();
             int readerIndex = buff.readerIndex();
             byte[] bytes = new byte[buff.readableBytes()];
             buff.getBytes(readerIndex, bytes);

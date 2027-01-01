@@ -1,11 +1,11 @@
 package dev.bulletcarpet.mixin;
 
-import net.minecraft.nbt.NBTTagLongArray;
+import net.minecraft.nbt.NbtLongArray;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(NBTTagLongArray.class)
+@Mixin(NbtLongArray.class)
 public interface NBTTagLongArrayAccessor {
-    @Accessor("data")
+    @Accessor("value")
     long[] bulletcarpet$getData();
 }

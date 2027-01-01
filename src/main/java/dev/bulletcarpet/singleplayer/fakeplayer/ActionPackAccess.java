@@ -1,11 +1,11 @@
 package dev.bulletcarpet.singleplayer.fakeplayer;
 
-import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 
 public interface ActionPackAccess {
     EntityPlayerActionPack kisde$getActionPack();
 
-    static EntityPlayerActionPack of(EntityPlayerMP player) {
+    static EntityPlayerActionPack of(ServerPlayerEntity player) {
         return ((ActionPackAccess) player).kisde$getActionPack();
     }
 }

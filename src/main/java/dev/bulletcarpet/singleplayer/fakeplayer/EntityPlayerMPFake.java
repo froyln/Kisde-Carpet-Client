@@ -2,29 +2,27 @@ package dev.bulletcarpet.singleplayer.fakeplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.network.EnumPacketDirection;
-import net.minecraft.network.play.server.SPacketEntityHeadLook;
-import net.minecraft.network.play.server.SPacketEntityTeleport;
-import net.minecraft.network.play.server.SPacketPlayerListItem;
-import net.minecraft.potion.Potion;
-import net.minecraft.scoreboard.ScorePlayerTeam;
+import net.minecraft.world.GameMode;
+import net.minecraft.block.entity.SkullBlockEntity;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.network.PacketFlow;
+import net.minecraft.network.packet.s2c.play.EntityHeadAnglesS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityTeleportS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket;
 import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.scoreboard.team.Team;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.management.PlayerInteractionManager;
-import net.minecraft.tileentity.TileEntitySkull;
-import net.minecraft.util.DamageSource;
-import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.world.GameType;
-import net.minecraft.world.WorldServer;
-
+import net.minecraft.server.ServerPlayerInteractionManager;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Formatting;
+import net.minecraft.text.TranslatableText;
 import java.util.UUID;
 
-public class EntityPlayerMPFake extends EntityPlayerMP
+public class EntityPlayerMPFake extends ServerPlayerEntity
 {
     private double lastReportedPosX;
     private double lastReportedPosY;
@@ -38,63 +36,63 @@ public class EntityPlayerMPFake extends EntityPlayerMP
 
     public static EntityPlayerMPFake createFake(String username, MinecraftServer server, double x, double y, double z, double yaw, double pitch, int dimension, int gamemode)
     {
-        WorldServer worldIn = server.getWorld(dimension);
-        PlayerInteractionManager interactionManagerIn = new PlayerInteractionManager(worldIn);
-        GameProfile gameprofile = server.getPlayerProfileCache().getGameProfileForUsername(username);
+        ServerWorld worldIn = server.getWorld(dimension);
+        ServerPlayerInteractionManager interactionManagerIn = new ServerPlayerInteractionManager(worldIn);
+        GameProfile gameprofile = server.getGameProfileCache().get(username);
         if (gameprofile == null) {
-            UUID uuid = EntityPlayer.getUUID(new GameProfile((UUID)null, username));
+            UUID uuid = PlayerEntity.getUuid(new GameProfile((UUID)null, username));
             gameprofile = new GameProfile(uuid, username);
         }else {
             gameprofile = fixSkin(gameprofile);
         }
         EntityPlayerMPFake instance = new EntityPlayerMPFake(server, worldIn, gameprofile, interactionManagerIn);
         instance.setSetPosition(x, y, z, (float)yaw, (float)pitch);
-        server.getPlayerList().initializeConnectionToPlayer(new NetworkManagerFake(EnumPacketDirection.CLIENTBOUND), instance);
+        server.getPlayerManager().onLogin(new NetworkManagerFake(PacketFlow.CLIENTBOUND), instance);
         if (instance.dimension != dimension) //player was logged in in a different dimension
         {
-            WorldServer old_world = server.getWorld(instance.dimension);
+            ServerWorld old_world = server.getWorld(instance.dimension);
             instance.dimension = dimension;
             old_world.removeEntity(instance);
-            instance.isDead = false;
-            worldIn.spawnEntity(instance);
+            instance.removed = false;
+            worldIn.addEntity(instance);
             instance.setWorld(worldIn);
-            server.getPlayerList().preparePlayer(instance, old_world);
-            instance.connection.setPlayerLocation(x, y, z, (float)yaw, (float)pitch);
+            server.getPlayerManager().onChangedDimension(instance, old_world);
+            instance.networkHandler.teleport(x, y, z, (float)yaw, (float)pitch);
             instance.interactionManager.setWorld(worldIn);
         }
         instance.setHealth(20.0F);
-        instance.isDead = false;
+        instance.removed = false;
         instance.stepHeight = 0.6F;
-        interactionManagerIn.setGameType(GameType.getByID(gamemode));
-        server.getPlayerList().sendPacketToAllPlayersInDimension(new SPacketEntityHeadLook(instance, (byte)(instance.rotationYawHead * 256 / 360) ),instance.dimension);
-        server.getPlayerList().sendPacketToAllPlayersInDimension(new SPacketEntityTeleport(instance),instance.dimension);
-        server.getPlayerList().serverUpdateMovingPlayer(instance);
-        instance.dataManager.set(PLAYER_MODEL_FLAG, (byte) 0x7f); // show all model layers (incl. capes)
+        interactionManagerIn.setGameMode(GameMode.byId(gamemode));
+        server.getPlayerManager().sendPacket(new EntityHeadAnglesS2CPacket(instance, (byte)(instance.headYaw * 256 / 360) ),instance.dimension);
+        server.getPlayerManager().sendPacket(new EntityTeleportS2CPacket(instance),instance.dimension);
+        server.getPlayerManager().move(instance);
+        instance.syncedData.set(MODEL_PARTS, (byte) 0x7f); // show all model layers (incl. capes)
         createAndAddFakePlayerToTeamBot(instance);
         return instance;
     }
 
-    public static EntityPlayerMPFake createShadow(MinecraftServer server, EntityPlayerMP player)
+    public static EntityPlayerMPFake createShadow(MinecraftServer server, ServerPlayerEntity player)
     {
-                player.getServer().getPlayerList().playerLoggedOut(player);
-        player.connection.disconnect(new TextComponentTranslation("multiplayer.disconnect.duplicate_login"));
-        WorldServer worldIn = server.getWorld(player.dimension);
-        PlayerInteractionManager interactionManagerIn = new PlayerInteractionManager(worldIn);
+                player.getServer().getPlayerManager().remove(player);
+        player.networkHandler.sendDisconnect(new TranslatableText("multiplayer.disconnect.duplicate_login"));
+        ServerWorld worldIn = server.getWorld(player.dimension);
+        ServerPlayerInteractionManager interactionManagerIn = new ServerPlayerInteractionManager(worldIn);
         GameProfile gameprofile = player.getGameProfile();
         gameprofile = fixSkin(gameprofile);
         EntityPlayerMPFake playerShadow = new EntityPlayerMPFake(server, worldIn, gameprofile, interactionManagerIn);
-        playerShadow.setSetPosition(player.posX, player.posY, player.posZ, player.rotationYaw, player.rotationPitch);
-        server.getPlayerList().initializeConnectionToPlayer(new NetworkManagerFake(EnumPacketDirection.CLIENTBOUND), playerShadow);
+        playerShadow.setSetPosition(player.x, player.y, player.z, player.yaw, player.pitch);
+        server.getPlayerManager().onLogin(new NetworkManagerFake(PacketFlow.CLIENTBOUND), playerShadow);
 
         playerShadow.setHealth(player.getHealth());
-        playerShadow.connection.setPlayerLocation(player.posX, player.posY,player.posZ, player.rotationYaw, player.rotationPitch);
-        interactionManagerIn.setGameType(player.interactionManager.getGameType());
+        playerShadow.networkHandler.teleport(player.x, player.y,player.z, player.yaw, player.pitch);
+        interactionManagerIn.setGameMode(player.interactionManager.getGameMode());
         ActionPackAccess.of(playerShadow).copyFrom(ActionPackAccess.of(player));
         playerShadow.stepHeight = 0.6F;
 
-        server.getPlayerList().sendPacketToAllPlayersInDimension(new SPacketEntityHeadLook(playerShadow, (byte)(player.rotationYawHead * 256 / 360) ),playerShadow.dimension);
-        server.getPlayerList().sendPacketToAllPlayers(new SPacketPlayerListItem(SPacketPlayerListItem.Action.ADD_PLAYER, playerShadow));
-        server.getPlayerList().serverUpdateMovingPlayer(playerShadow);
+        server.getPlayerManager().sendPacket(new EntityHeadAnglesS2CPacket(playerShadow, (byte)(player.headYaw * 256 / 360) ),playerShadow.dimension);
+        server.getPlayerManager().sendPacket(new PlayerInfoS2CPacket(PlayerInfoS2CPacket.Action.ADD_PLAYER, playerShadow));
+        server.getPlayerManager().move(playerShadow);
         createAndAddFakePlayerToTeamBot(playerShadow);
         return playerShadow;
     }
@@ -103,38 +101,38 @@ public class EntityPlayerMPFake extends EntityPlayerMP
     {
         String[] infos = info.split("/");
         String username = infos[0];
-        WorldServer worldIn = server.getWorld(0);
-        PlayerInteractionManager interactionManagerIn = new PlayerInteractionManager(worldIn);
-        GameProfile gameprofile = server.getPlayerProfileCache().getGameProfileForUsername(username);
+        ServerWorld worldIn = server.getWorld(0);
+        ServerPlayerInteractionManager interactionManagerIn = new ServerPlayerInteractionManager(worldIn);
+        GameProfile gameprofile = server.getGameProfileCache().get(username);
         if (gameprofile == null) {
-            UUID uuid = EntityPlayer.getUUID(new GameProfile((UUID)null, username));
+            UUID uuid = PlayerEntity.getUuid(new GameProfile((UUID)null, username));
             gameprofile = new GameProfile(uuid, username);
         } else {
             gameprofile = fixSkin(gameprofile);
         }
         EntityPlayerMPFake instance = new EntityPlayerMPFake(server, worldIn, gameprofile, interactionManagerIn);
-        server.getPlayerList().readPlayerDataFromFile(instance);
-        instance.setSetPosition(instance.posX, instance.posY, instance.posZ, instance.rotationYaw, instance.rotationPitch);
-                server.getPlayerList().initializeConnectionToPlayer(new NetworkManagerFake(EnumPacketDirection.CLIENTBOUND), instance);
+        server.getPlayerManager().load(instance);
+        instance.setSetPosition(instance.x, instance.y, instance.z, instance.yaw, instance.pitch);
+                server.getPlayerManager().onLogin(new NetworkManagerFake(PacketFlow.CLIENTBOUND), instance);
                 if (instance.dimension != 0) //player was logged in in a different dimension
         {
             worldIn = server.getWorld(instance.dimension);
             instance.setWorld(worldIn);
-            server.getPlayerList().preparePlayer(instance, worldIn);
+            server.getPlayerManager().onChangedDimension(instance, worldIn);
             instance.interactionManager.setWorld(worldIn);
         }
-        instance.isDead = false;
+        instance.removed = false;
         instance.stepHeight = 0.6F;
-        server.getPlayerList().sendPacketToAllPlayersInDimension(new SPacketEntityHeadLook(instance, (byte)(instance.rotationYawHead * 256 / 360) ),instance.dimension);
-        server.getPlayerList().sendPacketToAllPlayersInDimension(new SPacketEntityTeleport(instance),instance.dimension);
-        server.getPlayerList().serverUpdateMovingPlayer(instance);
-        instance.dataManager.set(PLAYER_MODEL_FLAG, (byte) 0x7f); // show all model layers (incl. capes)
+        server.getPlayerManager().sendPacket(new EntityHeadAnglesS2CPacket(instance, (byte)(instance.headYaw * 256 / 360) ),instance.dimension);
+        server.getPlayerManager().sendPacket(new EntityTeleportS2CPacket(instance),instance.dimension);
+        server.getPlayerManager().move(instance);
+        instance.syncedData.set(MODEL_PARTS, (byte) 0x7f); // show all model layers (incl. capes)
         createAndAddFakePlayerToTeamBot(instance);
         if(infos.length > 1) ActionPackAccess.of(instance).fromString(infos[1]);
         return instance;
     }
 
-    private EntityPlayerMPFake(MinecraftServer server, WorldServer worldIn, GameProfile profile, PlayerInteractionManager interactionManagerIn)
+    private EntityPlayerMPFake(MinecraftServer server, ServerWorld worldIn, GameProfile profile, ServerPlayerInteractionManager interactionManagerIn)
     {
         super(server, worldIn, profile, interactionManagerIn);
     }
@@ -142,65 +140,65 @@ public class EntityPlayerMPFake extends EntityPlayerMP
     private static GameProfile fixSkin(GameProfile gameProfile)
     {
         if (!SingleplayerCarpetSettings.removeFakePlayerSkins && !gameProfile.getProperties().containsKey("texture"))
-            return TileEntitySkull.updateGameProfile(gameProfile);
+            return SkullBlockEntity.updateProfile(gameProfile);
         else
             return gameProfile;
     }
 
     @Override
-    public void onKillCommand()
+    public void discard()
     {
         if (SingleplayerCarpetSettings.fakePlayerDropInventoryOnKill) {
-            this.destroyVanishingCursedItems();
-            this.inventory.dropAllItems();
+            this.vanishCursedItems();
+            this.inventory.dropAll();
         }
         logout();
     }
 
     @Override
-    public void onUpdate()
+    public void tick()
     {
-        super.onUpdate();
-        this.onUpdateEntity();
+        super.tick();
+        this.tickPlayer();
         this.playerMoved();
     }
 
     @Override
-    protected void updateFallState(double y, boolean onGround, IBlockState state, BlockPos pos) {
-        handleFalling(y, onGround);
+    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
+        handleFall(y, onGround);
     }
 
     @Override
-    public void fall(float distance, float damageMultiplier) {
-        if (SingleplayerCarpetSettings.fakePlayerFallDamage) super.fall(distance, damageMultiplier);
+    public void takeFallDamage(float distance, float damageMultiplier) {
+        if (SingleplayerCarpetSettings.fakePlayerFallDamage) super.takeFallDamage(distance, damageMultiplier);
     }
 
     @Override
-    public void onDeath(DamageSource cause)
+    public void die(DamageSource cause)
     {
-        super.onDeath(cause);
+        super.die(cause);
         logout();
     }
 
     private void logout() {
-        this.dismountRidingEntity();
-        getServer().getPlayerList().playerLoggedOut(this);
+        this.stopRiding();
+        getServer().getPlayerManager().remove(this);
         removePlayerFromTeams(this);
     }
 
     public void despawn() {
-        getServer().getPlayerList().playerLoggedOut(this);
+        getServer().getPlayerManager().remove(this);
         removePlayerFromTeams(this);
     }
 
     private void playerMoved()
     {
-        if (posX != lastReportedPosX || posY != lastReportedPosY || posZ != lastReportedPosZ)
+        if (x != lastReportedPosX || y != lastReportedPosY || z != lastReportedPosZ)
         {
-            server.getPlayerList().serverUpdateMovingPlayer(this);
-            lastReportedPosX = posX;
-            lastReportedPosY = posY;
-            lastReportedPosZ = posZ;
+            server.getPlayerManager().move(this);
+            lastReportedPosX = x;
+            lastReportedPosY = y;
+            lastReportedPosZ = z;
         }
     }
 
@@ -215,29 +213,29 @@ public class EntityPlayerMPFake extends EntityPlayerMP
 
     public void resetToSetPosition()
     {
-        setLocationAndAngles(setX, setY, setZ, setYaw, setPitch);
+        setPositionAndAngles(setX, setY, setZ, setYaw, setPitch);
     }
 
     private static void createAndAddFakePlayerToTeamBot(EntityPlayerMPFake player)
     {
         Scoreboard scoreboard = player.getServer().getWorld(0).getScoreboard();
         if(!scoreboard.getTeamNames().contains("Bots")){
-            scoreboard.createTeam("Bots");
-            ScorePlayerTeam scoreplayerteam = scoreboard.getTeam("Bots");
-            TextFormatting textformatting = TextFormatting.getValueByName("dark_green");
+            scoreboard.addTeam("Bots");
+            Team scoreplayerteam = scoreboard.getTeam("Bots");
+            Formatting textformatting = Formatting.byName("dark_green");
             scoreplayerteam.setColor(textformatting);
             scoreplayerteam.setPrefix(textformatting.toString());
-            scoreplayerteam.setSuffix(TextFormatting.RESET.toString());
+            scoreplayerteam.setSuffix(Formatting.RESET.toString());
         }
-        scoreboard.addPlayerToTeam(player.getName(), "Bots");
+        scoreboard.addMemberToTeam(player.getName(), "Bots");
     }
 
     public static void removePlayerFromTeams(EntityPlayerMPFake player){
         Scoreboard scoreboard = player.getServer().getWorld(0).getScoreboard();
-        scoreboard.removePlayerFromTeams(player.getName());
+        scoreboard.removeMemberFromTeam(player.getName());
     }
 
-    public static String getInfo(EntityPlayerMP p){
+    public static String getInfo(ServerPlayerEntity p){
         return p.getName() + "/" + ActionPackAccess.of(p);
     }
 }

@@ -6,6 +6,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(World.class)
 public interface WorldScheduleAccessor {
-    @Accessor("scheduledUpdatesAreImmediate")
+    @Accessor("doTicksImmediately")
     void kisde$setScheduledUpdatesAreImmediate(boolean value);
 }

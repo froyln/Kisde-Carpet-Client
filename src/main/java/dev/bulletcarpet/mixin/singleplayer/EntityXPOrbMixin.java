@@ -2,8 +2,8 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityXPOrb;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.ExperienceOrbEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
 import net.minecraft.world.World;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,20 +15,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(EntityXPOrb.class)
+@Mixin(ExperienceOrbEntity.class)
 public abstract class EntityXPOrbMixin extends Entity {
     @Shadow
-    public int xpValue;
+    public int xp;
 
     protected EntityXPOrbMixin(World worldIn) {
         super(worldIn);
     }
 
     @Redirect(
-            method = "onCollideWithPlayer(Lnet/minecraft/entity/player/EntityPlayer;)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayer;xpCooldown:I", opcode = Opcodes.PUTFIELD)
+            method = "onPlayerCollision(Lnet/minecraft/entity/living/player/PlayerEntity;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/living/player/PlayerEntity;xpCooldown:I", opcode = Opcodes.PUTFIELD)
     )
-    private void kisde$xpNoCooldown(EntityPlayer player, int value) {
+    private void kisde$xpNoCooldown(PlayerEntity player, int value) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world) && SingleplayerCarpetSettings.xpNoCooldown) {
             player.xpCooldown = 0;
         } else {
@@ -36,22 +36,22 @@ public abstract class EntityXPOrbMixin extends Entity {
         }
     }
 
-    @Inject(method = "onUpdate()V", at = @At("TAIL"))
+    @Inject(method = "tick()V", at = @At("TAIL"))
     private void kisde$combineXPOrbs(CallbackInfo ci) {
-        if (this.isDead
+        if (this.removed
                 || !SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 || !SingleplayerCarpetSettings.combineXPOrbs
-                || (this.ticksExisted % 5 != 0)) {
+                || (this.ticks % 5 != 0)) {
             return;
         }
-        List<EntityXPOrb> nearby = this.world.getEntitiesWithinAABB(
-                EntityXPOrb.class, this.getEntityBoundingBox().grow(0.5D, 0.5D, 0.5D));
-        for (EntityXPOrb other : nearby) {
-            if (other != (Object) this && !other.isDead
-                    && other.getXpValue() <= this.xpValue
-                    && this.xpValue + other.getXpValue() <= Short.MAX_VALUE) {
-                this.xpValue += other.getXpValue();
-                other.setDead();
+        List<ExperienceOrbEntity> nearby = this.world.getEntitiesOfType(
+                ExperienceOrbEntity.class, this.getShape().grown(0.5D, 0.5D, 0.5D));
+        for (ExperienceOrbEntity other : nearby) {
+            if (other != (Object) this && !other.removed
+                    && other.getXp() <= this.xp
+                    && this.xp + other.getXp() <= Short.MAX_VALUE) {
+                this.xp += other.getXp();
+                other.remove();
             }
         }
     }

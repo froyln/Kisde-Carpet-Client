@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(MinecraftServer.class)
 public abstract class MinecraftServerTickMixin {
     @Shadow
-    private long currentTime;
+    private long nextTickTime;
 
     @Shadow
     public abstract void tick();
@@ -30,7 +30,7 @@ public abstract class MinecraftServerTickMixin {
     private void kisde$skipSleepDuringWarp(long millis) throws InterruptedException {
         if (SingleplayerCarpetServer.isActiveFor((MinecraftServer) (Object) this) && TickSpeedHelper.isWarping()) {
             this.tick();
-            this.currentTime = MinecraftServer.getCurrentTimeMillis();
+            this.nextTickTime = MinecraftServer.getTimeMillis();
             return;
         }
         Thread.sleep(millis);

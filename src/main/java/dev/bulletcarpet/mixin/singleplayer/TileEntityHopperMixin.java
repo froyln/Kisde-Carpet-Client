@@ -4,14 +4,14 @@ import dev.bulletcarpet.singleplayer.helpers.HopperCounter;
 import dev.bulletcarpet.singleplayer.helpers.SupplierCounter;
 import dev.bulletcarpet.singleplayer.helpers.WoolTool;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.block.BlockHopper;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.inventory.IInventory;
-import net.minecraft.item.EnumDyeColor;
+import net.minecraft.block.HopperBlock;
+import net.minecraft.block.entity.HopperBlockEntity;
+import net.minecraft.block.entity.LootInventoryBlockEntity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.inventory.Hopper;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.item.DyeColor;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.IHopper;
-import net.minecraft.tileentity.TileEntityHopper;
-import net.minecraft.tileentity.TileEntityLockableLoot;
 import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,8 +21,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(TileEntityHopper.class)
-public abstract class TileEntityHopperMixin extends TileEntityLockableLoot implements IHopper {
+@Mixin(HopperBlockEntity.class)
+public abstract class TileEntityHopperMixin extends LootInventoryBlockEntity implements Hopper {
     @Shadow
     public abstract boolean isEmpty();
 
@@ -32,12 +32,12 @@ public abstract class TileEntityHopperMixin extends TileEntityLockableLoot imple
     }
 
     @Shadow
-    private boolean transferItemsOut() {
+    private boolean pushItem() {
         return false;
     }
 
     @Shadow
-    private void setTransferCooldown(int ticks) {
+    private void setCooldown(int ticks) {
     }
 
     @Unique
@@ -47,13 +47,13 @@ public abstract class TileEntityHopperMixin extends TileEntityLockableLoot imple
     private ItemStack kisde$transferOriginal = ItemStack.EMPTY;
 
     @Unique
-    private EnumDyeColor kisde$getPointingWool() {
-        BlockPos target = this.pos.offset(BlockHopper.getFacing(this.getBlockMetadata()));
+    private DyeColor kisde$getPointingWool() {
+        BlockPos target = this.pos.offset(HopperBlock.getFacing(this.getBlockMetadata()));
         return WoolTool.getWoolColorAtPosition(this.world, target);
     }
 
     @Unique
-    private EnumDyeColor kisde$getSupplierWool() {
+    private DyeColor kisde$getSupplierWool() {
         return WoolTool.getWoolColorAtPosition(this.world, this.pos.up());
     }
 
@@ -65,91 +65,91 @@ public abstract class TileEntityHopperMixin extends TileEntityLockableLoot imple
                 && this.kisde$getPointingWool() != null;
     }
 
-    @Inject(method = "updateHopper()Z", at = @At("HEAD"))
+    @Inject(method = "transferItems()Z", at = @At("HEAD"))
     private void kisde$clearCooldownForUnlimited(CallbackInfoReturnable<Boolean> cir) {
         if (this.kisde$isUnlimited()) {
-            this.setTransferCooldown(0);
+            this.setCooldown(0);
         }
     }
 
     @Redirect(
-            method = "updateHopper()Z",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/tileentity/TileEntityHopper;setTransferCooldown(I)V")
+            method = "transferItems()Z",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/block/entity/HopperBlockEntity;setCooldown(I)V")
     )
-    private void kisde$unlimitedHopperLoop(TileEntityHopper self, int ticks) {
+    private void kisde$unlimitedHopperLoop(HopperBlockEntity self, int ticks) {
         if (!this.kisde$isUnlimited()) {
-            this.setTransferCooldown(ticks);
+            this.setCooldown(ticks);
             return;
         }
         for (int attempt = 1; attempt < Short.MAX_VALUE; attempt++) {
-            boolean progress = !this.isEmpty() && this.transferItemsOut();
+            boolean progress = !this.isEmpty() && this.pushItem();
             if (!this.isFull()) {
-                progress = TileEntityHopper.pullItems(this) || progress;
+                progress = HopperBlockEntity.pullItem(this) || progress;
             }
             if (!progress) {
                 break;
             }
         }
-        this.setTransferCooldown(0);
+        this.setCooldown(0);
     }
 
-    @Inject(method = "transferItemsOut()Z", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "pushItem()Z", at = @At("HEAD"), cancellable = true)
     private void kisde$hopperCounterOutput(CallbackInfoReturnable<Boolean> cir) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 || "off".equalsIgnoreCase(SingleplayerCarpetSettings.hopperCounters)) {
             return;
         }
-        EnumDyeColor wool = this.kisde$getPointingWool();
+        DyeColor wool = this.kisde$getPointingWool();
         if (wool == null) {
             return;
         }
-        String key = "all".equalsIgnoreCase(SingleplayerCarpetSettings.hopperCounters) ? "all" : wool.getName();
+        String key = "all".equalsIgnoreCase(SingleplayerCarpetSettings.hopperCounters) ? "all" : wool.serializeToString();
         HopperCounter counter = HopperCounter.getCounter(key);
         if (counter == null) {
             return;
         }
-        for (int i = 0; i < this.getSizeInventory(); i++) {
-            ItemStack stack = this.getStackInSlot(i);
+        for (int i = 0; i < this.getSize(); i++) {
+            ItemStack stack = this.getItem(i);
             if (!stack.isEmpty()) {
-                counter.add(this.world.getMinecraftServer(), stack);
-                this.setInventorySlotContents(i, ItemStack.EMPTY);
+                counter.add(this.world.getServer(), stack);
+                this.setItem(i, ItemStack.EMPTY);
             }
         }
         cir.setReturnValue(Boolean.TRUE);
     }
 
     @Redirect(
-            method = "transferItemsOut()Z",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/tileentity/TileEntityHopper;decrStackSize(II)Lnet/minecraft/item/ItemStack;")
+            method = "pushItem()Z",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/block/entity/HopperBlockEntity;removeItem(II)Lnet/minecraft/item/ItemStack;")
     )
-    private ItemStack kisde$recordSupplierStack(TileEntityHopper self, int index, int count) {
+    private ItemStack kisde$recordSupplierStack(HopperBlockEntity self, int index, int count) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 && SingleplayerCarpetSettings.hopperNoItemCost) {
             this.kisde$transferSlot = index;
-            this.kisde$transferOriginal = this.getStackInSlot(index).copy();
+            this.kisde$transferOriginal = this.getItem(index).copy();
         } else {
             this.kisde$transferSlot = -1;
             this.kisde$transferOriginal = ItemStack.EMPTY;
         }
-        return this.decrStackSize(index, count);
+        return this.removeItem(index, count);
     }
 
     @Redirect(
-            method = "transferItemsOut()Z",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/inventory/IInventory;markDirty()V")
+            method = "pushItem()Z",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/inventory/Inventory;markDirty()V")
     )
-    private void kisde$restoreSupplierStack(IInventory targetInventory) {
+    private void kisde$restoreSupplierStack(Inventory targetInventory) {
         targetInventory.markDirty();
         if (this.kisde$transferSlot >= 0
                 && !this.kisde$transferOriginal.isEmpty()
                 && SingleplayerCarpetSettings.isActiveForServerWorld(this.world)
                 && SingleplayerCarpetSettings.hopperNoItemCost) {
-            EnumDyeColor supplierColor = this.kisde$getSupplierWool();
+            DyeColor supplierColor = this.kisde$getSupplierWool();
             if (supplierColor != null) {
                 ItemStack supplied = this.kisde$transferOriginal.copy();
-                supplied.setCount(1);
-                SupplierCounter.add(this.world.getMinecraftServer(), supplierColor, supplied);
-                this.setInventorySlotContents(this.kisde$transferSlot, this.kisde$transferOriginal);
+                supplied.setSize(1);
+                SupplierCounter.add(this.world.getServer(), supplierColor, supplied);
+                this.setItem(this.kisde$transferSlot, this.kisde$transferOriginal);
             }
         }
         this.kisde$transferSlot = -1;
@@ -157,13 +157,13 @@ public abstract class TileEntityHopperMixin extends TileEntityLockableLoot imple
     }
 
     @Inject(
-            method = "putDropInInventoryAllSlots(Lnet/minecraft/inventory/IInventory;Lnet/minecraft/inventory/IInventory;Lnet/minecraft/entity/item/EntityItem;)Z",
+            method = "pickUpItem(Lnet/minecraft/inventory/Inventory;Lnet/minecraft/inventory/Inventory;Lnet/minecraft/entity/ItemEntity;)Z",
             at = @At("HEAD"),
             cancellable = true
     )
-    private static void kisde$skipDeadItemEntity(IInventory source, IInventory destination, EntityItem entity,
+    private static void kisde$skipDeadItemEntity(Inventory source, Inventory destination, ItemEntity entity,
                                                  CallbackInfoReturnable<Boolean> cir) {
-        if (entity != null && entity.isDead
+        if (entity != null && entity.removed
                 && SingleplayerCarpetSettings.isActiveForServerWorld(entity.world)
                 && SingleplayerCarpetSettings.hopperCountersUnlimitedSpeed) {
             cir.setReturnValue(Boolean.FALSE);

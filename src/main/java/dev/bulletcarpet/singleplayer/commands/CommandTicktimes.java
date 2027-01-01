@@ -2,20 +2,20 @@ package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.helpers.TickSpeedHelper;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.text.LiteralText;
 
-public class CommandTicktimes extends CommandBase {
+public class CommandTicktimes extends AbstractCommand {
     @Override
     public String getName() {
         return "ticktimes";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/ticktimes";
     }
 
@@ -25,16 +25,16 @@ public class CommandTicktimes extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.commandTicktimes;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.commandTicktimes) {
             throw new CommandException("/ticktimes is disabled (/carpet commandTicktimes true)");
         }
-        long[] times = server.tickTimeArray;
+        long[] times = server.averageTickTimes;
         long sum = 0L;
         long max = 0L;
         for (long t : times) {
@@ -46,7 +46,7 @@ public class CommandTicktimes extends CommandBase {
         double avgMspt = (sum / (double) Math.max(1, times.length)) * 1.0E-6D;
         double maxMspt = max * 1.0E-6D;
         double tps = Math.min(TickSpeedHelper.tickrate, 1000.0D / Math.max(1.0D, avgMspt));
-        sender.sendMessage(new TextComponentString(String.format(
+        sender.sendMessage(new LiteralText(String.format(
                 "Server Tick Times (last %d ticks): avg=%.2f mspt, max=%.2f mspt, TPS=%.2f",
                 times.length, avgMspt, maxMspt, tps)));
     }

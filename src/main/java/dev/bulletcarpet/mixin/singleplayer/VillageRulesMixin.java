@@ -2,8 +2,8 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.village.Village;
 import net.minecraft.world.World;
+import net.minecraft.world.village.Village;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,9 +20,9 @@ public abstract class VillageRulesMixin {
     private World world;
 
     @Shadow
-    private int numIronGolems;
+    private int golems;
 
-    @ModifyConstant(method = "removeDeadAndOutOfRangeDoors()V", constant = @Constant(intValue = 1200))
+    @ModifyConstant(method = "removeInvalidDoors()V", constant = @Constant(intValue = 1200))
     private int kisde$doorDeregistrationTime(int original) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world)) {
             return SingleplayerCarpetSettings.doorDeregistrationTime;
@@ -32,13 +32,13 @@ public abstract class VillageRulesMixin {
 
     @Redirect(
             method = "tick(I)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/village/Village;numIronGolems:I", opcode = Opcodes.GETFIELD)
+            at = @At(value = "FIELD", target = "Lnet/minecraft/world/village/Village;golems:I", opcode = Opcodes.GETFIELD)
     )
     private int kisde$golemCap(Village village) {
         if (SingleplayerCarpetSettings.isActiveForServerWorld(this.world) && !SingleplayerCarpetSettings.golemCap) {
             return 0;
         }
-        return this.numIronGolems;
+        return this.golems;
     }
 
     @Redirect(
@@ -58,7 +58,7 @@ public abstract class VillageRulesMixin {
     }
 
     @Redirect(
-            method = "findRandomSpawnPos(Lnet/minecraft/util/math/BlockPos;III)Lnet/minecraft/util/math/Vec3d;",
+            method = "getSpawnPosForIronGolem(Lnet/minecraft/util/math/BlockPos;III)Lnet/minecraft/util/math/Vec3d;",
             at = @At(value = "INVOKE", target = "Ljava/util/Random;nextInt(I)I", remap = false)
     )
     private int kisde$golemRngPos(Random rand, int bound) {

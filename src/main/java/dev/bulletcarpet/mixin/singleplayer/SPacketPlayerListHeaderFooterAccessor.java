@@ -1,15 +1,15 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
-import net.minecraft.network.play.server.SPacketPlayerListHeaderFooter;
-import net.minecraft.util.text.ITextComponent;
+import net.minecraft.network.packet.s2c.play.TabListS2CPacket;
+import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(SPacketPlayerListHeaderFooter.class)
+@Mixin(TabListS2CPacket.class)
 public interface SPacketPlayerListHeaderFooterAccessor {
     @Accessor("header")
-    void kisde$setHeader(ITextComponent header);
+    void kisde$setHeader(Text header);
 
     @Accessor("footer")
-    void kisde$setFooter(ITextComponent footer);
+    void kisde$setFooter(Text footer);
 }

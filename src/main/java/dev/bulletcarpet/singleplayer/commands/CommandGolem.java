@@ -1,22 +1,22 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.entity.monster.EntityIronGolem;
+import net.minecraft.entity.living.mob.IronGolemEntity;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.world.WorldServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.LiteralText;
 
-public class CommandGolem extends CommandBase {
+public class CommandGolem extends AbstractCommand {
     @Override
     public String getName() {
         return "golem";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/golem";
     }
 
@@ -26,20 +26,20 @@ public class CommandGolem extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.golemCounter;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.golemCounter) {
             throw new CommandException("/golem is disabled (/carpet golemCounter true)");
         }
-        WorldServer world = (WorldServer) sender.getEntityWorld();
-        int count = world.getEntities(EntityIronGolem.class, g -> true).size();
-        sender.sendMessage(new TextComponentString(String.format(
+        ServerWorld world = (ServerWorld) sender.getCommandSourceWorld();
+        int count = world.getEntities(IronGolemEntity.class, g -> true).size();
+        sender.sendMessage(new LiteralText(String.format(
                 "Loaded Iron Golems in dim %d: %d (villages=%d)",
-                world.provider.getDimensionType().getId(), count,
-                world.getVillageCollection().getVillageList().size())));
+                world.dimension.getType().getId(), count,
+                world.getVillages().getVillages().size())));
     }
 }

@@ -1,20 +1,20 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.text.LiteralText;
 
-public class CommandAutosave extends CommandBase {
+public class CommandAutosave extends AbstractCommand {
     @Override
     public String getName() {
         return "autosave";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/autosave";
     }
 
@@ -24,19 +24,19 @@ public class CommandAutosave extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         return SingleplayerCarpetSettings.commandAutosave;
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.commandAutosave) {
             throw new CommandException("/autosave is disabled (/carpet commandAutosave true)");
         }
-        int tick = server.getTickCounter();
+        int tick = server.getTicks();
         int sinceLast = tick % 900;
         int untilNext = 900 - sinceLast;
-        sender.sendMessage(new TextComponentString(String.format(
+        sender.sendMessage(new LiteralText(String.format(
                 "Autosave: %d ticks since last, %d ticks (%.1fs) until next",
                 sinceLast, untilNext, untilNext / 20.0D)));
     }

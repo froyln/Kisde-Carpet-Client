@@ -1,9 +1,9 @@
 package dev.bulletcarpet.singleplayer.helpers;
 
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
-import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.text.LiteralText;
 
 public final class TickSpeedHelper {
     public static volatile float tickrate = 20.0F;
@@ -14,7 +14,7 @@ public final class TickSpeedHelper {
     private static volatile long warpTicksRemaining = 0L;
     private static volatile long warpTicksTotal = 0L;
     private static volatile long warpStartMillis = 0L;
-    private static volatile ICommandSender warpSender = null;
+    private static volatile CommandSource warpSender = null;
 
     private TickSpeedHelper() {
     }
@@ -50,7 +50,7 @@ public final class TickSpeedHelper {
         processEntities = true;
     }
 
-    public static String startWarp(long ticks, ICommandSender sender) {
+    public static String startWarp(long ticks, CommandSource sender) {
         if (ticks <= 0L) {
             if (warpTicksRemaining > 0L) {
                 finishWarp(true);
@@ -109,12 +109,12 @@ public final class TickSpeedHelper {
         long elapsedMs = Math.max(1L, System.currentTimeMillis() - warpStartMillis);
         double tps = completed * 1000.0D / elapsedMs;
         double avgMspt = (double) elapsedMs / Math.max(1L, completed);
-        ICommandSender sender = warpSender;
+        CommandSource sender = warpSender;
         warpTicksRemaining = 0L;
         warpTicksTotal = 0L;
         warpSender = null;
         if (sender != null) {
-            sender.sendMessage(new TextComponentString(String.format(
+            sender.sendMessage(new LiteralText(String.format(
                     "%s %d ticks in %.2fs (%.1f TPS, %.2f mspt)",
                     interrupted ? "Tick warp interrupted after" : "Tick warp completed:",
                     completed, elapsedMs / 1000.0D, tps, avgMspt)));

@@ -1,21 +1,21 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(WorldServer.class)
+@Mixin(ServerWorld.class)
 public abstract class WorldServerSleepMixin {
     @Shadow
     private boolean allPlayersSleeping;
 
-    @Inject(method = "areAllPlayersAsleep()Z", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "canSkipNight()Z", at = @At("HEAD"), cancellable = true)
     private void kisde$sleepingThreshold(CallbackInfoReturnable<Boolean> cir) {
         World self = (World) (Object) this;
         if (!SingleplayerCarpetSettings.isActiveForServerWorld(self)
@@ -24,10 +24,10 @@ public abstract class WorldServerSleepMixin {
         }
         int total = 0;
         int sleeping = 0;
-        for (EntityPlayer player : self.playerEntities) {
+        for (PlayerEntity player : self.players) {
             if (!player.isSpectator()) {
                 total++;
-                if (player.isPlayerFullyAsleep()) {
+                if (player.isSleepingLongEnough()) {
                     sleeping++;
                 }
             }

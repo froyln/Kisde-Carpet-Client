@@ -1,19 +1,19 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.command.WrongUsageException;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.GameType;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.exception.IncorrectUsageException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.world.GameMode;
 
-public class CommandGM extends CommandBase {
+public class CommandGM extends AbstractCommand {
     private final String name;
-    private final GameType type;
+    private final GameMode type;
 
-    public CommandGM(String name, GameType type) {
+    public CommandGM(String name, GameMode type) {
         this.name = name;
         this.type = type;
     }
@@ -24,7 +24,7 @@ public class CommandGM extends CommandBase {
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/" + name;
     }
 
@@ -34,26 +34,26 @@ public class CommandGM extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
         boolean permitted = SingleplayerCarpetSettings.commandPermitted("commandGM", sender)
                 || ("gmc".equals(name) && SingleplayerCarpetSettings.commandGMC)
                 || ("gms".equals(name) && SingleplayerCarpetSettings.commandGMS);
         return permitted
                 && !(SingleplayerCarpetSettings.opPlayerNoCheat
-                && sender.getCommandSenderEntity() instanceof EntityPlayerMP
+                && sender.asEntity() instanceof ServerPlayerEntity
                 && sender.canUseCommand(2, name));
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-        if (!checkPermission(server, sender)) {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
+        if (!canUse(server, sender)) {
             throw new CommandException("commands.generic.permission");
         }
         if (args.length != 0) {
-            throw new WrongUsageException(getUsage(sender));
+            throw new IncorrectUsageException(getUsage(sender));
         }
-        EntityPlayerMP player = getCommandSenderAsPlayer(sender);
-        player.setGameType(type);
+        ServerPlayerEntity player = asPlayer(sender);
+        player.setGameMode(type);
         player.fallDistance = 0.0F;
     }
 }

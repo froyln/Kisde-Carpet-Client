@@ -12,24 +12,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(World.class)
 public abstract class WorldLifeTimeMixin {
-    @Inject(method = "onEntityAdded(Lnet/minecraft/entity/Entity;)V", at = @At("TAIL"))
+    @Inject(method = "notifyEntityAdded(Lnet/minecraft/entity/Entity;)V", at = @At("TAIL"))
     private void kisde$trackEntitySpawn(Entity entityIn, CallbackInfo ci) {
         World self = (World) (Object) this;
         if (LifeTimeTrackerHelper.isTracking() && SingleplayerCarpetSettings.isActiveForServerWorld(self)) {
-            MinecraftServer server = self.getMinecraftServer();
+            MinecraftServer server = self.getServer();
             if (server != null) {
-                LifeTimeTrackerHelper.onSpawn(entityIn, server.getTickCounter());
+                LifeTimeTrackerHelper.onSpawn(entityIn, server.getTicks());
             }
         }
     }
 
-    @Inject(method = "onEntityRemoved(Lnet/minecraft/entity/Entity;)V", at = @At("TAIL"))
+    @Inject(method = "notifyEntityRemoved(Lnet/minecraft/entity/Entity;)V", at = @At("TAIL"))
     private void kisde$trackEntityRemoval(Entity entityIn, CallbackInfo ci) {
         World self = (World) (Object) this;
         if (LifeTimeTrackerHelper.isTracking() && SingleplayerCarpetSettings.isActiveForServerWorld(self)) {
-            MinecraftServer server = self.getMinecraftServer();
+            MinecraftServer server = self.getServer();
             if (server != null) {
-                LifeTimeTrackerHelper.onRemoved(entityIn, server.getTickCounter());
+                LifeTimeTrackerHelper.onRemoved(entityIn, server.getTicks());
             }
         }
     }

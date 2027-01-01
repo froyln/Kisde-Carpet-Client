@@ -3,12 +3,12 @@ package dev.bulletcarpet.mixin;
 import dev.bulletcarpet.LiteModBulletCarpet;
 import dev.bulletcarpet.SharedSchematics;
 import dev.bulletcarpet.SharedSchematicsScreen;
-import fi.dy.masa.litematica.gui.MainMenuScreen;
-import fi.dy.masa.litematica.gui.util.LitematicaIcons;
-import fi.dy.masa.malilib.gui.widget.InteractableWidget;
-import fi.dy.masa.malilib.gui.widget.button.GenericButton;
+import litematica.gui.MainMenuScreen;
+import litematica.gui.util.LitematicaIcons;
+import malilib.gui.widget.InteractableWidget;
+import malilib.gui.widget.button.GenericButton;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.screen.Screen;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -21,7 +21,7 @@ public abstract class SharedSchematicsMenuMixin {
     private void kisde$addSharing(CallbackInfo ci) {
         if (!LiteModBulletCarpet.serverHasChannel(SharedSchematics.CHANNEL)) return;
         if (kisde$sharingButton == null) {
-            kisde$sharingButton = GenericButton.create("Shared schematics", LitematicaIcons.SCHEMATIC_VCS).setActionListener(() -> Minecraft.getMinecraft().displayGuiScreen(new SharedSchematicsScreen((GuiScreen) (Object) this)));
+            kisde$sharingButton = GenericButton.create("Shared schematics", LitematicaIcons.SCHEMATIC_VCS).setActionListener(() -> Minecraft.getInstance().openScreen(new SharedSchematicsScreen((Screen) (Object) this)));
             kisde$sharingButton.setAutomaticWidth(false);
         }
         try { getClass().getMethod("addWidget", InteractableWidget.class).invoke(this, kisde$sharingButton); }

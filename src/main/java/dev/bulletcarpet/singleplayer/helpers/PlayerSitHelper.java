@@ -2,13 +2,12 @@ package dev.bulletcarpet.singleplayer.helpers;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityArmorStand;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.play.server.SPacketEntityMetadata;
-import net.minecraft.network.play.server.SPacketSetPassengers;
+import net.minecraft.entity.living.ArmorStandEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.packet.s2c.play.EntityDataS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityPassengersS2CPacket;
 import net.minecraft.server.MinecraftServer;
-
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -19,22 +18,22 @@ import java.util.UUID;
 public final class PlayerSitHelper {
     public static final String SEAT_TAG = "kisde_carpet_seat";
     private static final Map<UUID, Sneaks> SNEAKS = new HashMap<>();
-    private static final Map<EntityPlayerMP, EntityArmorStand> SEATS = new HashMap<>();
+    private static final Map<ServerPlayerEntity, ArmorStandEntity> SEATS = new HashMap<>();
     private static final Set<UUID> HELD_SNEAK = new HashSet<>();
 
     private PlayerSitHelper() {
     }
 
     public static boolean isSeat(Entity entity) {
-        return entity != null && (SEATS.containsValue(entity) || entity.getTags().contains(SEAT_TAG));
+        return entity != null && (SEATS.containsValue(entity) || entity.getCommandTags().contains(SEAT_TAG));
     }
 
-    public static boolean inputSneaking(EntityPlayerMP player, boolean value) {
-        if (!HELD_SNEAK.contains(player.getUniqueID())) {
+    public static boolean inputSneaking(ServerPlayerEntity player, boolean value) {
+        if (!HELD_SNEAK.contains(player.getUuid())) {
             return value;
         }
         if (!value) {
-            HELD_SNEAK.remove(player.getUniqueID());
+            HELD_SNEAK.remove(player.getUuid());
         }
         return false;
     }
@@ -58,12 +57,12 @@ public final class PlayerSitHelper {
         }
     }
 
-    public static void setSneaking(EntityPlayerMP player, boolean value) {
+    public static void setSneaking(ServerPlayerEntity player, boolean value) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld(player.world)) {
             player.setSneaking(value);
             return;
         }
-        if (HELD_SNEAK.contains(player.getUniqueID())) {
+        if (HELD_SNEAK.contains(player.getUuid())) {
             player.setSneaking(inputSneaking(player, value));
             return;
         }
@@ -72,77 +71,77 @@ public final class PlayerSitHelper {
             return;
         }
         player.setSneaking(true);
-        if (player.isRiding() || !SNEAKS.computeIfAbsent(player.getUniqueID(), id -> new Sneaks())
+        if (player.isRiding() || !SNEAKS.computeIfAbsent(player.getUuid(), id -> new Sneaks())
                 .start(System.nanoTime() / 1_000_000L, player.onGround)) {
             return;
         }
-        EntityArmorStand seat = new EntityArmorStand(player.world, player.posX, player.posY, player.posZ);
-        NBTTagCompound nbt = seat.writeToNBT(new NBTTagCompound());
-        nbt.setBoolean("Marker", true);
-        nbt.setBoolean("Invisible", true);
-        nbt.setBoolean("NoGravity", true);
-        nbt.setBoolean("Invulnerable", true);
-        seat.readFromNBT(nbt);
-        seat.addTag(SEAT_TAG);
-        seat.rotationYaw = player.rotationYaw;
-        if (!player.world.spawnEntity(seat)) {
+        ArmorStandEntity seat = new ArmorStandEntity(player.world, player.x, player.y, player.z);
+        NbtCompound nbt = seat.writeNbtWithoutId(new NbtCompound());
+        nbt.putBoolean("Marker", true);
+        nbt.putBoolean("Invisible", true);
+        nbt.putBoolean("NoGravity", true);
+        nbt.putBoolean("Invulnerable", true);
+        seat.readNbt(nbt);
+        seat.addCommandTag(SEAT_TAG);
+        seat.yaw = player.yaw;
+        if (!player.world.addEntity(seat)) {
             return;
         }
         player.setSneaking(false);
         if (!player.startRiding(seat, true)) {
-            seat.setDead();
+            seat.remove();
             return;
         }
         SEATS.put(player, seat);
-        HELD_SNEAK.add(player.getUniqueID());
-        player.connection.sendPacket(new SPacketEntityMetadata(player.getEntityId(), player.getDataManager(), true));
-        player.getServerWorld().getEntityTracker().sendToTrackingAndSelf(seat, new SPacketSetPassengers(seat));
+        HELD_SNEAK.add(player.getUuid());
+        player.networkHandler.sendPacket(new EntityDataS2CPacket(player.getNetworkId(), player.getSyncedData(), true));
+        player.getServerWorld().getEntityMap().sendPacketToAll(seat, new EntityPassengersS2CPacket(seat));
     }
 
-    public static void remove(EntityPlayerMP player) {
-        SNEAKS.remove(player.getUniqueID());
-        HELD_SNEAK.remove(player.getUniqueID());
-        EntityArmorStand seat = SEATS.remove(player);
+    public static void remove(ServerPlayerEntity player) {
+        SNEAKS.remove(player.getUuid());
+        HELD_SNEAK.remove(player.getUuid());
+        ArmorStandEntity seat = SEATS.remove(player);
         if (seat != null) {
-            if (player.getRidingEntity() == seat) {
-                player.dismountRidingEntity();
+            if (player.getMount() == seat) {
+                player.stopRiding();
             }
-            seat.setDead();
+            seat.remove();
         }
     }
 
     public static void tick(MinecraftServer server) {
-        Iterator<Map.Entry<EntityPlayerMP, EntityArmorStand>> it = SEATS.entrySet().iterator();
+        Iterator<Map.Entry<ServerPlayerEntity, ArmorStandEntity>> it = SEATS.entrySet().iterator();
         while (it.hasNext()) {
-            Map.Entry<EntityPlayerMP, EntityArmorStand> entry = it.next();
-            EntityPlayerMP player = entry.getKey();
-            EntityArmorStand seat = entry.getValue();
-            if (!SingleplayerCarpetSettings.playerSit || seat.isDead || !player.isEntityAlive()
-                    || player.world != seat.world || player.getRidingEntity() != seat
-                    || server.getPlayerList().getPlayerByUUID(player.getUniqueID()) != player) {
-                if (player.getRidingEntity() == seat) {
-                    player.dismountRidingEntity();
+            Map.Entry<ServerPlayerEntity, ArmorStandEntity> entry = it.next();
+            ServerPlayerEntity player = entry.getKey();
+            ArmorStandEntity seat = entry.getValue();
+            if (!SingleplayerCarpetSettings.playerSit || seat.removed || !player.isAlive()
+                    || player.world != seat.world || player.getMount() != seat
+                    || server.getPlayerManager().get(player.getUuid()) != player) {
+                if (player.getMount() == seat) {
+                    player.stopRiding();
                 }
-                seat.setDead();
-                HELD_SNEAK.remove(player.getUniqueID());
+                seat.remove();
+                HELD_SNEAK.remove(player.getUuid());
                 it.remove();
             }
         }
         if (!SingleplayerCarpetSettings.playerSit) {
             SNEAKS.clear();
         } else {
-            SNEAKS.keySet().removeIf(id -> server.getPlayerList().getPlayerByUUID(id) == null);
+            SNEAKS.keySet().removeIf(id -> server.getPlayerManager().get(id) == null);
         }
     }
 
     public static void clear() {
-        for (Map.Entry<EntityPlayerMP, EntityArmorStand> entry : SEATS.entrySet()) {
-            EntityPlayerMP player = entry.getKey();
-            EntityArmorStand seat = entry.getValue();
-            if (player.getRidingEntity() == seat) {
-                player.dismountRidingEntity();
+        for (Map.Entry<ServerPlayerEntity, ArmorStandEntity> entry : SEATS.entrySet()) {
+            ServerPlayerEntity player = entry.getKey();
+            ArmorStandEntity seat = entry.getValue();
+            if (player.getMount() == seat) {
+                player.stopRiding();
             }
-            seat.setDead();
+            seat.remove();
         }
         SEATS.clear();
         SNEAKS.clear();

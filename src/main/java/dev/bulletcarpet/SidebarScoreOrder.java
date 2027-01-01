@@ -4,24 +4,24 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraft.scoreboard.Score;
-import net.minecraft.scoreboard.ScoreObjective;
-import net.minecraft.scoreboard.ScorePlayerTeam;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.util.text.TextFormatting;
+import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.scoreboard.ScoreboardScore;
+import net.minecraft.scoreboard.team.AbstractTeam;
+import net.minecraft.scoreboard.team.Team;
+import net.minecraft.text.Formatting;
 
 public final class SidebarScoreOrder {
-    public static String formatName(ScoreObjective objective, Team team, String name) {
+    public static String formatName(ScoreboardObjective objective, AbstractTeam team, String name) {
         if (objective.getName().startsWith("st.") && "Total".equals(name)) {
-            name = TextFormatting.BOLD + name + TextFormatting.RESET;
+            name = Formatting.BOLD + name + Formatting.RESET;
         }
-        return ScorePlayerTeam.formatPlayerName(team, name);
+        return Team.getMemberDisplayName(team, name);
     }
 
-    public static Collection<Score> totalOnTop(ScoreObjective objective, Collection<Score> scores) {
+    public static Collection<ScoreboardScore> totalOnTop(ScoreboardObjective objective, Collection<ScoreboardScore> scores) {
         if (!objective.getName().startsWith("st.")) return scores;
-        List<Score> ordered = new ArrayList<>(scores);
-        ordered.sort(Comparator.comparing(score -> "Total".equals(score.getPlayerName())));
+        List<ScoreboardScore> ordered = new ArrayList<>(scores);
+        ordered.sort(Comparator.comparing(score -> "Total".equals(score.getOwner())));
         return ordered;
     }
 }

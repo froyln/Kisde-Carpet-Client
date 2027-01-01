@@ -6,36 +6,36 @@ import javax.annotation.Nullable;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockCommandBlock;
-import net.minecraft.block.BlockStructure;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.CommandBlock;
+import net.minecraft.block.StructureBlock;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.state.BlockState;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.item.EntityXPOrb;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.Blocks;
+import net.minecraft.entity.EntityFilter;
+import net.minecraft.entity.ExperienceOrbEntity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemSword;
-import net.minecraft.network.play.client.CPacketPlayerDigging;
-import net.minecraft.util.EntitySelectors;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.item.SwordItem;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameType;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.World;
 
 import java.util.List;
 
 public class EntityPlayerActionPack
 {
-    private EntityPlayerMP player;
+    private ServerPlayerEntity player;
 
     private boolean doesAttack;
     private int attackInterval;
@@ -59,7 +59,7 @@ public class EntityPlayerActionPack
     private float forward;
     private float strafing;
 
-    public EntityPlayerActionPack(EntityPlayerMP playerIn)
+    public EntityPlayerActionPack(ServerPlayerEntity playerIn)
     {
         player = playerIn;
         stop();
@@ -230,9 +230,9 @@ public class EntityPlayerActionPack
             case "west":
                 look(90.0F, 0.0F); return true;
             case "up":
-                look(player.rotationYaw, -90.0F); return true;
+                look(player.yaw, -90.0F); return true;
             case "down":
-                look(player.rotationYaw,  90.0F); return true;
+                look(player.yaw,  90.0F); return true;
             case "left":
             case "right":
                 return turn(where);
@@ -241,8 +241,8 @@ public class EntityPlayerActionPack
     }
     public EntityPlayerActionPack look(float yaw, float pitch)
     {
-        player.rotationYaw = yaw % 360.0F;
-        player.rotationPitch = MathHelper.clamp(pitch, -90.0F, 90.0F) % 360.0F;
+        player.yaw = yaw % 360.0F;
+        player.pitch = MathHelper.clamp(pitch, -90.0F, 90.0F) % 360.0F;
         return this;
     }
     public boolean turn(String where)
@@ -262,8 +262,8 @@ public class EntityPlayerActionPack
     }
     public EntityPlayerActionPack turn(float yaw, float pitch)
     {
-        player.rotationYaw = (player.rotationYaw + yaw) % 360.0F;
-        player.rotationPitch = MathHelper.clamp(player.rotationPitch + pitch, -90.0F, 90.0F) % 360.0F;
+        player.yaw = (player.yaw + yaw) % 360.0F;
+        player.pitch = MathHelper.clamp(player.pitch + pitch, -90.0F, 90.0F) % 360.0F;
         return  this;
     }
 
@@ -287,32 +287,32 @@ public class EntityPlayerActionPack
 
     public void swapHands()
     {
-        player.connection.processPlayerDigging(new CPacketPlayerDigging(CPacketPlayerDigging.Action.SWAP_HELD_ITEMS,null, null));
+        player.networkHandler.handlePlayerHandAction(new PlayerHandActionC2SPacket(PlayerHandActionC2SPacket.Action.SWAP_HELD_ITEMS,null, null));
     }
 
     public void dropItem()
     {
-        player.connection.processPlayerDigging(new CPacketPlayerDigging(CPacketPlayerDigging.Action.DROP_ITEM,null, null));
+        player.networkHandler.handlePlayerHandAction(new PlayerHandActionC2SPacket(PlayerHandActionC2SPacket.Action.DROP_ITEM,null, null));
     }
     public void mount()
     {
-        List<Entity> entities = player.world.getEntitiesInAABBexcluding(
+        List<Entity> entities = player.world.getEntities(
                 player,
-                player.getEntityBoundingBox().grow(3.0D, 1.0D, 3.0D),
-                other -> !other.isDead
-                        && !(other instanceof EntityPlayer)
-                        && !(other instanceof EntityItem)
-                        && !(other instanceof EntityXPOrb)
+                player.getShape().grown(3.0D, 1.0D, 3.0D),
+                other -> !other.removed
+                        && !(other instanceof PlayerEntity)
+                        && !(other instanceof ItemEntity)
+                        && !(other instanceof ExperienceOrbEntity)
         );
         if (entities.size() == 0)
         {
             return;
         }
         Entity closest = entities.get(0);
-        double distance = player.getDistanceSq(closest);
+        double distance = player.squaredDistanceTo(closest);
         for (Entity e: entities)
         {
-            double dd = player.getDistanceSq(e);
+            double dd = player.squaredDistanceTo(e);
             if (dd<distance)
             {
                 distance = dd;
@@ -323,7 +323,7 @@ public class EntityPlayerActionPack
     }
     public void dismount()
     {
-        player.dismountRidingEntity();
+        player.stopRiding();
     }
 
     public void onUpdate()
@@ -364,11 +364,11 @@ public class EntityPlayerActionPack
         if (forward != 0.0F)
         {
             //dev.bulletcarpet.singleplayer.helpers.SingleplayerMixinState.LOGGER.error("moving it forward");
-            player.moveForward = forward*(sneaking?0.3F:1.0F);
+            player.forwardSpeed = forward*(sneaking?0.3F:1.0F);
         }
         if (strafing != 0.0F)
         {
-            player.moveStrafing = strafing*(sneaking?0.3F:1.0F);
+            player.sidewaysSpeed = strafing*(sneaking?0.3F:1.0F);
         }
     }
 
@@ -382,23 +382,23 @@ public class EntityPlayerActionPack
 
     public void attackOnce()
     {
-        RayTraceResult raytraceresult = mouseOver();
+        HitResult raytraceresult = mouseOver();
         if(raytraceresult == null) return;
 
-        switch (raytraceresult.typeOfHit)
+        switch (raytraceresult.type)
         {
             case ENTITY:
-                player.attackTargetEntityWithCurrentItem(raytraceresult.entityHit);
-                this.player.swingArm(EnumHand.MAIN_HAND);
+                player.attack(raytraceresult.entity);
+                this.player.swingArm(InteractionHand.MAIN_HAND);
                 break;
             case MISS:
                 break;
             case BLOCK:
-                BlockPos blockpos = raytraceresult.getBlockPos();
-                if (player.getEntityWorld().getBlockState(blockpos).getMaterial() != Material.AIR)
+                BlockPos blockpos = raytraceresult.getPos();
+                if (player.getCommandSourceWorld().getBlockState(blockpos).getMaterial() != Material.AIR)
                 {
-                    onPlayerDamageBlock(blockpos,raytraceresult.sideHit.getOpposite());
-                    this.player.swingArm(EnumHand.MAIN_HAND);
+                    onPlayerDamageBlock(blockpos,raytraceresult.face.getOpposite());
+                    this.player.swingArm(InteractionHand.MAIN_HAND);
                     break;
                 }
         }
@@ -406,19 +406,19 @@ public class EntityPlayerActionPack
 
     public boolean useOnce()
     {
-        RayTraceResult raytraceresult = mouseOver();
-        for (EnumHand enumhand : EnumHand.values())
+        HitResult raytraceresult = mouseOver();
+        for (InteractionHand enumhand : InteractionHand.values())
         {
-            ItemStack itemstack = this.player.getHeldItem(enumhand);
+            ItemStack itemstack = this.player.getItemInHand(enumhand);
             if (raytraceresult != null)
             {
-                switch (raytraceresult.typeOfHit)
+                switch (raytraceresult.type)
                 {
                     case ENTITY:
-                        Entity target = raytraceresult.entityHit;
-                        Vec3d vec3d = new Vec3d(raytraceresult.hitVec.x - target.posX, raytraceresult.hitVec.y - target.posY, raytraceresult.hitVec.z - target.posZ);
+                        Entity target = raytraceresult.entity;
+                        Vec3d vec3d = new Vec3d(raytraceresult.facePos.x - target.x, raytraceresult.facePos.y - target.y, raytraceresult.facePos.z - target.z);
 
-                        boolean flag = player.canEntityBeSeen(target);
+                        boolean flag = player.canSee(target);
                         double d0 = 36.0D;
 
                         if (!flag)
@@ -426,15 +426,15 @@ public class EntityPlayerActionPack
                             d0 = 9.0D;
                         }
 
-                        if (player.getDistanceSq(target) < d0)
+                        if (player.squaredDistanceTo(target) < d0)
                         {
-                            EnumActionResult res = player.interactOn(target,enumhand);
-                            if (res == EnumActionResult.SUCCESS)
+                            InteractionResult res = player.interact(target,enumhand);
+                            if (res == InteractionResult.SUCCESS)
                             {
                                 return true;
                             }
-                            res = target.applyPlayerInteraction(player, vec3d, enumhand);
-                            if (res == EnumActionResult.SUCCESS)
+                            res = target.interactAt(player, vec3d, enumhand);
+                            if (res == InteractionResult.SUCCESS)
                             {
                                 return true;
                             }
@@ -443,18 +443,18 @@ public class EntityPlayerActionPack
                     case MISS:
                         break;
                     case BLOCK:
-                        BlockPos blockpos = raytraceresult.getBlockPos();
+                        BlockPos blockpos = raytraceresult.getPos();
 
-                        if (player.getEntityWorld().getBlockState(blockpos).getMaterial() != Material.AIR)
+                        if (player.getCommandSourceWorld().getBlockState(blockpos).getMaterial() != Material.AIR)
                         {
                             if(itemstack.isEmpty())
                                 continue;
-                            float x = (float) raytraceresult.hitVec.x;
-                            float y = (float) raytraceresult.hitVec.y;
-                            float z = (float) raytraceresult.hitVec.z;
+                            float x = (float) raytraceresult.facePos.x;
+                            float y = (float) raytraceresult.facePos.y;
+                            float z = (float) raytraceresult.facePos.z;
 
-                            EnumActionResult res = player.interactionManager.processRightClickBlock(player, player.getEntityWorld(), itemstack, enumhand, blockpos, raytraceresult.sideHit, x, y, z);
-                            if (res == EnumActionResult.SUCCESS)
+                            InteractionResult res = player.interactionManager.useBlock(player, player.getCommandSourceWorld(), itemstack, enumhand, blockpos, raytraceresult.face, x, y, z);
+                            if (res == InteractionResult.SUCCESS)
                             {
                                 this.player.swingArm(enumhand);
                                 return true;
@@ -462,8 +462,8 @@ public class EntityPlayerActionPack
                         }
                 }
             }
-            EnumActionResult res = player.interactionManager.processRightClick(player,player.getEntityWorld(),itemstack,enumhand);
-            if (res == EnumActionResult.SUCCESS)
+            InteractionResult res = player.interactionManager.useItem(player,player.getCommandSourceWorld(),itemstack,enumhand);
+            if (res == InteractionResult.SUCCESS)
             {
                 return true;
             }
@@ -471,46 +471,46 @@ public class EntityPlayerActionPack
         return false;
     }
 
-    private RayTraceResult rayTraceBlocks(double blockReachDistance)
+    private HitResult rayTraceBlocks(double blockReachDistance)
     {
-        Vec3d eyeVec = player.getPositionEyes(1.0F);
-        Vec3d lookVec = player.getLook(1.0F);
+        Vec3d eyeVec = player.getEyePosition(1.0F);
+        Vec3d lookVec = player.getRotationVec(1.0F);
         Vec3d pointVec = eyeVec.add(lookVec.x * blockReachDistance, lookVec.y * blockReachDistance, lookVec.z * blockReachDistance);
-        return player.getEntityWorld().rayTraceBlocks(eyeVec, pointVec, false, false, true);
+        return player.getCommandSourceWorld().rayTrace(eyeVec, pointVec, false, false, true);
     }
 
-    public RayTraceResult mouseOver()
+    public HitResult mouseOver()
     {
-        World world = player.getEntityWorld();
+        World world = player.getCommandSourceWorld();
         if (world == null)
             return null;
-        RayTraceResult result = null;
+        HitResult result = null;
 
         Entity pointedEntity = null;
         double reach = player.isCreative() ? 5.0D : 4.5D;
         result = rayTraceBlocks(reach);
-        Vec3d eyeVec = player.getPositionEyes(1.0F);
+        Vec3d eyeVec = player.getEyePosition(1.0F);
         boolean flag = !player.isCreative();
         if (player.isCreative()) reach = 6.0D;
         double extendedReach = reach;
 
         if (result != null)
         {
-            extendedReach = result.hitVec.distanceTo(eyeVec);
-            if (world.getBlockState(result.getBlockPos()).getMaterial() == Material.AIR)
+            extendedReach = result.facePos.distanceTo(eyeVec);
+            if (world.getBlockState(result.getPos()).getMaterial() == Material.AIR)
                 result = null;
         }
 
-        Vec3d lookVec = player.getLook(1.0F);
+        Vec3d lookVec = player.getRotationVec(1.0F);
         Vec3d pointVec = eyeVec.add(lookVec.x * reach, lookVec.y * reach, lookVec.z * reach);
         Vec3d hitVec = null;
-        List<Entity> list = world.getEntitiesInAABBexcluding(
+        List<Entity> list = world.getEntities(
                 player,
-                player.getEntityBoundingBox().expand(lookVec.x * reach, lookVec.y * reach, lookVec.z * reach).grow(1.0D, 1.0D, 1.0D),
-                Predicates.and(EntitySelectors.NOT_SPECTATING, new Predicate<Entity>() {
+                player.getShape().expanded(lookVec.x * reach, lookVec.y * reach, lookVec.z * reach).grown(1.0D, 1.0D, 1.0D),
+                Predicates.and(EntityFilter.NOT_SPECTATOR, new Predicate<Entity>() {
                         public boolean apply(@Nullable Entity entity)
                         {
-                            return entity != null && entity.canBeCollidedWith();
+                            return entity != null && entity.hasCollision();
                         }
                 })
         );
@@ -519,36 +519,36 @@ public class EntityPlayerActionPack
         for (int j = 0; j < list.size(); ++j)
         {
             Entity entity1 = list.get(j);
-            AxisAlignedBB axisalignedbb = entity1.getEntityBoundingBox().grow((double) entity1.getCollisionBorderSize());
-            RayTraceResult raytraceresult = axisalignedbb.calculateIntercept(eyeVec, pointVec);
+            Box axisalignedbb = entity1.getShape().expand((double) entity1.getPickRadius());
+            HitResult raytraceresult = axisalignedbb.clip(eyeVec, pointVec);
 
             if (axisalignedbb.contains(eyeVec))
             {
                 if (d2 >= 0.0D)
                 {
                     pointedEntity = entity1;
-                    hitVec = raytraceresult == null ? eyeVec : raytraceresult.hitVec;
+                    hitVec = raytraceresult == null ? eyeVec : raytraceresult.facePos;
                     d2 = 0.0D;
                 }
             }
             else if (raytraceresult != null)
             {
-                double d3 = eyeVec.distanceTo(raytraceresult.hitVec);
+                double d3 = eyeVec.distanceTo(raytraceresult.facePos);
 
                 if (d3 < d2 || d2 == 0.0D)
                 {
-                    if (entity1.getLowestRidingEntity() == player.getLowestRidingEntity())
+                    if (entity1.getVehicle() == player.getVehicle())
                     {
                         if (d2 == 0.0D)
                         {
                             pointedEntity = entity1;
-                            hitVec = raytraceresult.hitVec;
+                            hitVec = raytraceresult.facePos;
                         }
                     }
                     else
                     {
                         pointedEntity = entity1;
-                        hitVec = raytraceresult.hitVec;
+                        hitVec = raytraceresult.facePos;
                         d2 = d3;
                     }
                 }
@@ -558,37 +558,37 @@ public class EntityPlayerActionPack
         if (pointedEntity != null && flag && eyeVec.distanceTo(hitVec) > 3.0D)
         {
             pointedEntity = null;
-            result = new RayTraceResult(RayTraceResult.Type.MISS, hitVec, (EnumFacing) null, new BlockPos(hitVec));
+            result = new HitResult(HitResult.Type.MISS, hitVec, (Direction) null, new BlockPos(hitVec));
         }
 
         if (pointedEntity != null && (d2 < extendedReach || result == null))
         {
-            result = new RayTraceResult(pointedEntity, hitVec);
+            result = new HitResult(pointedEntity, hitVec);
         }
 
         return result;
     }
 
-    public boolean clickBlock(BlockPos loc, EnumFacing face) // don't call this one
+    public boolean clickBlock(BlockPos loc, Direction face) // don't call this one
     {
-        World world = player.getEntityWorld();
-        if (player.interactionManager.getGameType()!=GameType.ADVENTURE)
+        World world = player.getCommandSourceWorld();
+        if (player.interactionManager.getGameMode()!=GameMode.ADVENTURE)
         {
-            if (player.interactionManager.getGameType() == GameType.SPECTATOR)
+            if (player.interactionManager.getGameMode() == GameMode.SPECTATOR)
             {
                 return false;
             }
 
-            if (!player.capabilities.allowEdit)
+            if (!player.abilities.canModifyWorld)
             {
-                ItemStack itemstack = player.getHeldItemMainhand();
+                ItemStack itemstack = player.getItemInMainHand();
 
                 if (itemstack.isEmpty())
                 {
                     return false;
                 }
 
-                if (!itemstack.canDestroy(world.getBlockState(loc).getBlock()))
+                if (!itemstack.hasMineBlockOverride(world.getBlockState(loc).getBlock()))
                 {
                     return false;
                 }
@@ -601,9 +601,9 @@ public class EntityPlayerActionPack
         }
         else
         {
-            if (player.interactionManager.getGameType()==GameType.CREATIVE)
+            if (player.interactionManager.getGameMode()==GameMode.CREATIVE)
             {
-                player.connection.processPlayerDigging(new CPacketPlayerDigging(CPacketPlayerDigging.Action.START_DESTROY_BLOCK, loc, face));
+                player.networkHandler.handlePlayerHandAction(new PlayerHandActionC2SPacket(PlayerHandActionC2SPacket.Action.START_DESTROY_BLOCK, loc, face));
                 clickBlockCreative(world, loc, face);
                 this.blockHitDelay = 5;
             }
@@ -611,19 +611,19 @@ public class EntityPlayerActionPack
             {
                 if (this.isHittingBlock)
                 {
-                    player.connection.processPlayerDigging(new CPacketPlayerDigging(CPacketPlayerDigging.Action.ABORT_DESTROY_BLOCK, this.currentBlock, face));
+                    player.networkHandler.handlePlayerHandAction(new PlayerHandActionC2SPacket(PlayerHandActionC2SPacket.Action.ABORT_DESTROY_BLOCK, this.currentBlock, face));
                 }
 
-                IBlockState iblockstate = world.getBlockState(loc);
-                player.connection.processPlayerDigging(new CPacketPlayerDigging(CPacketPlayerDigging.Action.START_DESTROY_BLOCK, loc, face));
+                BlockState iblockstate = world.getBlockState(loc);
+                player.networkHandler.handlePlayerHandAction(new PlayerHandActionC2SPacket(PlayerHandActionC2SPacket.Action.START_DESTROY_BLOCK, loc, face));
                 boolean flag = iblockstate.getMaterial() != Material.AIR;
 
                 if (flag && this.curBlockDamageMP == 0.0F)
                 {
-                    iblockstate.getBlock().onBlockClicked(world, loc, player);
+                    iblockstate.getBlock().startMining(world, loc, player);
                 }
 
-                if (flag && iblockstate.getPlayerRelativeBlockHardness(player, world, loc) >= 1.0F)
+                if (flag && iblockstate.getMiningSpeed(player, world, loc) >= 1.0F)
                 {
                     this.onPlayerDestroyBlock(loc);
                 }
@@ -632,7 +632,7 @@ public class EntityPlayerActionPack
                     this.isHittingBlock = true;
                     this.currentBlock = loc;
                     this.curBlockDamageMP = 0.0F;
-                    world.sendBlockBreakProgress(player.getEntityId(), this.currentBlock, (int)(this.curBlockDamageMP * 10.0F) - 1);
+                    world.updateBlockMiningProgress(player.getNetworkId(), this.currentBlock, (int)(this.curBlockDamageMP * 10.0F) - 1);
                 }
             }
 
@@ -640,7 +640,7 @@ public class EntityPlayerActionPack
         }
     }
 
-    private void clickBlockCreative(World world, BlockPos pos, EnumFacing facing)
+    private void clickBlockCreative(World world, BlockPos pos, Direction facing)
     {
         if (!world.extinguishFire(player, pos, facing))
         {
@@ -648,24 +648,24 @@ public class EntityPlayerActionPack
         }
     }
 
-    public boolean onPlayerDamageBlock(BlockPos posBlock, EnumFacing directionFacing) //continue clicking - one to call
+    public boolean onPlayerDamageBlock(BlockPos posBlock, Direction directionFacing) //continue clicking - one to call
     {
         if (this.blockHitDelay > 0)
         {
             --this.blockHitDelay;
             return true;
         }
-        World world = player.getEntityWorld();
-        if (player.interactionManager.getGameType()==GameType.CREATIVE && world.getWorldBorder().contains(posBlock))
+        World world = player.getCommandSourceWorld();
+        if (player.interactionManager.getGameMode()==GameMode.CREATIVE && world.getWorldBorder().contains(posBlock))
         {
             this.blockHitDelay = 5;
-            player.connection.processPlayerDigging(new CPacketPlayerDigging(CPacketPlayerDigging.Action.START_DESTROY_BLOCK, posBlock, directionFacing));
+            player.networkHandler.handlePlayerHandAction(new PlayerHandActionC2SPacket(PlayerHandActionC2SPacket.Action.START_DESTROY_BLOCK, posBlock, directionFacing));
             clickBlockCreative(world, posBlock, directionFacing);
             return true;
         }
         else if (posBlock.equals(currentBlock))
         {
-            IBlockState iblockstate = world.getBlockState(posBlock);
+            BlockState iblockstate = world.getBlockState(posBlock);
 
             if (iblockstate.getMaterial() == Material.AIR)
             {
@@ -674,19 +674,19 @@ public class EntityPlayerActionPack
             }
             else
             {
-                this.curBlockDamageMP += iblockstate.getPlayerRelativeBlockHardness(player, world, posBlock);
+                this.curBlockDamageMP += iblockstate.getMiningSpeed(player, world, posBlock);
 
                 if (this.curBlockDamageMP >= 1.0F)
                 {
                     this.isHittingBlock = false;
-                    player.connection.processPlayerDigging(new CPacketPlayerDigging(CPacketPlayerDigging.Action.STOP_DESTROY_BLOCK, posBlock, directionFacing));
+                    player.networkHandler.handlePlayerHandAction(new PlayerHandActionC2SPacket(PlayerHandActionC2SPacket.Action.STOP_DESTROY_BLOCK, posBlock, directionFacing));
                     this.onPlayerDestroyBlock(posBlock);
                     this.curBlockDamageMP = 0.0F;
                     this.blockHitDelay = 5;
                 }
                 //player.getEntityId()
                 //send to all, even the breaker
-                world.sendBlockBreakProgress(-1, this.currentBlock, (int)(this.curBlockDamageMP * 10.0F) - 1);
+                world.updateBlockMiningProgress(-1, this.currentBlock, (int)(this.curBlockDamageMP * 10.0F) - 1);
                 return true;
             }
         }
@@ -698,40 +698,40 @@ public class EntityPlayerActionPack
 
     private boolean onPlayerDestroyBlock(BlockPos pos)
     {
-        World world = player.getEntityWorld();
-        if (player.interactionManager.getGameType()!=GameType.ADVENTURE)
+        World world = player.getCommandSourceWorld();
+        if (player.interactionManager.getGameMode()!=GameMode.ADVENTURE)
         {
-            if (player.interactionManager.getGameType() == GameType.SPECTATOR)
+            if (player.interactionManager.getGameMode() == GameMode.SPECTATOR)
             {
                 return false;
             }
 
-            if (player.capabilities.allowEdit)
+            if (player.abilities.canModifyWorld)
             {
-                ItemStack itemstack = player.getHeldItemMainhand();
+                ItemStack itemstack = player.getItemInMainHand();
 
                 if (itemstack.isEmpty())
                 {
                     return false;
                 }
 
-                if (!itemstack.canDestroy(world.getBlockState(pos).getBlock()))
+                if (!itemstack.hasMineBlockOverride(world.getBlockState(pos).getBlock()))
                 {
                     return false;
                 }
             }
         }
 
-        if (player.interactionManager.getGameType()==GameType.CREATIVE && !player.getHeldItemMainhand().isEmpty() && player.getHeldItemMainhand().getItem() instanceof ItemSword)
+        if (player.interactionManager.getGameMode()==GameMode.CREATIVE && !player.getItemInMainHand().isEmpty() && player.getItemInMainHand().getItem() instanceof SwordItem)
         {
             return false;
         }
         else
         {
-            IBlockState iblockstate = world.getBlockState(pos);
+            BlockState iblockstate = world.getBlockState(pos);
             Block block = iblockstate.getBlock();
 
-            if ((block instanceof BlockCommandBlock || block instanceof BlockStructure) && !player.canUseCommandBlock())
+            if ((block instanceof CommandBlock || block instanceof StructureBlock) && !player.canUseMasterBlocks())
             {
                 return false;
             }
@@ -741,28 +741,28 @@ public class EntityPlayerActionPack
             }
             else
             {
-                world.playEvent(2001, pos, Block.getStateId(iblockstate));
-                block.onBlockHarvested(world, pos, iblockstate, player);
-                boolean flag = world.setBlockState(pos, Blocks.AIR.getDefaultState(), 11);
+                world.doEvent(2001, pos, Block.serialize(iblockstate));
+                block.beforeMinedByPlayer(world, pos, iblockstate, player);
+                boolean flag = world.setBlockState(pos, Blocks.AIR.defaultState(), 11);
 
                 if (flag)
                 {
-                    block.onPlayerDestroy(world, pos, iblockstate);
+                    block.onBroken(world, pos, iblockstate);
                 }
 
                 this.currentBlock = new BlockPos(this.currentBlock.getX(), -1, this.currentBlock.getZ());
 
-                if (!(player.interactionManager.getGameType()==GameType.CREATIVE))
+                if (!(player.interactionManager.getGameMode()==GameMode.CREATIVE))
                 {
-                    ItemStack itemstack1 = player.getHeldItemMainhand();
+                    ItemStack itemstack1 = player.getItemInMainHand();
 
                     if (!itemstack1.isEmpty())
                     {
-                        itemstack1.onBlockDestroyed(world, iblockstate, pos, player);
+                        itemstack1.mineBlock(world, iblockstate, pos, player);
 
                         if (itemstack1.isEmpty())
                         {
-                            player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+                            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                         }
                     }
                 }
@@ -776,11 +776,11 @@ public class EntityPlayerActionPack
     {
         if (this.isHittingBlock)
         {
-            player.connection.processPlayerDigging(new CPacketPlayerDigging(CPacketPlayerDigging.Action.ABORT_DESTROY_BLOCK, this.currentBlock, EnumFacing.DOWN));
+            player.networkHandler.handlePlayerHandAction(new PlayerHandActionC2SPacket(PlayerHandActionC2SPacket.Action.ABORT_DESTROY_BLOCK, this.currentBlock, Direction.DOWN));
             this.isHittingBlock = false;
             this.curBlockDamageMP = 0.0F;
-            player.getEntityWorld().sendBlockBreakProgress(player.getEntityId(), this.currentBlock, -1);
-            player.resetCooldown();
+            player.getCommandSourceWorld().updateBlockMiningProgress(player.getNetworkId(), this.currentBlock, -1);
+            player.resetLastAttackedTicks();
             this.currentBlock = new BlockPos(-1,-1,-1);
         }
     }

@@ -1,33 +1,32 @@
 package dev.bulletcarpet.singleplayer.commands;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.command.WrongUsageException;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.inventory.IInventory;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.AbstractCommand;
+import net.minecraft.server.command.exception.CommandException;
+import net.minecraft.server.command.exception.IncorrectUsageException;
+import net.minecraft.server.command.source.CommandSource;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TextComponentString;
-
 import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.List;
 
-public class CommandInventory extends CommandBase {
-    private static final class PlayerInventoryView implements IInventory {
-        private final EntityPlayerMP target;
+public class CommandInventory extends AbstractCommand {
+    private static final class PlayerInventoryView implements Inventory {
+        private final ServerPlayerEntity target;
 
-        PlayerInventoryView(EntityPlayerMP target) {
+        PlayerInventoryView(ServerPlayerEntity target) {
             this.target = target;
         }
 
         @Override
-        public int getSizeInventory() {
+        public int getSize() {
             return 45;
         }
 
@@ -37,76 +36,76 @@ public class CommandInventory extends CommandBase {
         }
 
         @Override
-        public ItemStack getStackInSlot(int index) {
-            if (index < 0 || index >= target.inventory.getSizeInventory()) {
+        public ItemStack getItem(int index) {
+            if (index < 0 || index >= target.inventory.getSize()) {
                 return ItemStack.EMPTY;
             }
-            return target.inventory.getStackInSlot(index);
+            return target.inventory.getItem(index);
         }
 
         @Override
-        public ItemStack decrStackSize(int index, int count) {
-            if (index < 0 || index >= target.inventory.getSizeInventory()) {
+        public ItemStack removeItem(int index, int count) {
+            if (index < 0 || index >= target.inventory.getSize()) {
                 return ItemStack.EMPTY;
             }
-            return target.inventory.decrStackSize(index, count);
+            return target.inventory.removeItem(index, count);
         }
 
         @Override
-        public ItemStack removeStackFromSlot(int index) {
-            if (index < 0 || index >= target.inventory.getSizeInventory()) {
+        public ItemStack removeItemQuietly(int index) {
+            if (index < 0 || index >= target.inventory.getSize()) {
                 return ItemStack.EMPTY;
             }
-            return target.inventory.removeStackFromSlot(index);
+            return target.inventory.removeItemQuietly(index);
         }
 
         @Override
-        public void setInventorySlotContents(int index, ItemStack stack) {
-            if (index >= 0 && index < target.inventory.getSizeInventory()) {
-                target.inventory.setInventorySlotContents(index, stack);
+        public void setItem(int index, ItemStack stack) {
+            if (index >= 0 && index < target.inventory.getSize()) {
+                target.inventory.setItem(index, stack);
             }
         }
 
         @Override
-        public int getInventoryStackLimit() {
-            return target.inventory.getInventoryStackLimit();
+        public int getMaxStackSize() {
+            return target.inventory.getMaxStackSize();
         }
 
         @Override
         public void markDirty() {
             target.inventory.markDirty();
-            target.inventoryContainer.detectAndSendChanges();
+            target.playerMenu.updateListeners();
         }
 
         @Override
-        public boolean isUsableByPlayer(EntityPlayer player) {
-            return !target.isDead && !target.hasDisconnected();
+        public boolean isValid(PlayerEntity player) {
+            return !target.removed && !target.isDisconnected();
         }
 
         @Override
-        public void openInventory(EntityPlayer player) {
+        public void onOpen(PlayerEntity player) {
         }
 
         @Override
-        public void closeInventory(EntityPlayer player) {
+        public void onClose(PlayerEntity player) {
         }
 
         @Override
-        public boolean isItemValidForSlot(int index, ItemStack stack) {
-            return index >= 0 && index < target.inventory.getSizeInventory();
+        public boolean isItemAllowed(int index, ItemStack stack) {
+            return index >= 0 && index < target.inventory.getSize();
         }
 
         @Override
-        public int getField(int id) {
+        public int getData(int id) {
             return 0;
         }
 
         @Override
-        public void setField(int id, int value) {
+        public void setData(int id, int value) {
         }
 
         @Override
-        public int getFieldCount() {
+        public int getDataSize() {
             return 0;
         }
 
@@ -126,8 +125,8 @@ public class CommandInventory extends CommandBase {
         }
 
         @Override
-        public ITextComponent getDisplayName() {
-            return new TextComponentString(getName());
+        public Text getDisplayName() {
+            return new LiteralText(getName());
         }
     }
 
@@ -137,7 +136,7 @@ public class CommandInventory extends CommandBase {
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public String getUsage(CommandSource sender) {
         return "/view <inv|echest> <player>";
     }
 
@@ -147,42 +146,42 @@ public class CommandInventory extends CommandBase {
     }
 
     @Override
-    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
-        return SingleplayerCarpetSettings.commandInventory && super.checkPermission(server, sender);
+    public boolean canUse(MinecraftServer server, CommandSource sender) {
+        return SingleplayerCarpetSettings.commandInventory && super.canUse(server, sender);
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+    public void run(MinecraftServer server, CommandSource sender, String[] args) throws CommandException {
         if (!SingleplayerCarpetSettings.commandInventory) {
             throw new CommandException("/view is disabled (/carpet commandInventory true)");
         }
         if (args.length != 2) {
-            throw new WrongUsageException(getUsage(sender));
+            throw new IncorrectUsageException(getUsage(sender));
         }
-        EntityPlayerMP viewer = getCommandSenderAsPlayer(sender);
-        EntityPlayerMP target = getPlayer(server, sender, args[1]);
+        ServerPlayerEntity viewer = asPlayer(sender);
+        ServerPlayerEntity target = parsePlayer(server, sender, args[1]);
         if ("echest".equalsIgnoreCase(args[0])) {
-            viewer.displayGUIChest(target.getInventoryEnderChest());
+            viewer.openChestMenu(target.getEnderChestInventory());
             return;
         }
         if ("inv".equalsIgnoreCase(args[0])) {
-            viewer.displayGUIChest(new PlayerInventoryView(target));
+            viewer.openChestMenu(new PlayerInventoryView(target));
             return;
         }
-        throw new WrongUsageException(getUsage(sender));
+        throw new IncorrectUsageException(getUsage(sender));
     }
 
     @Override
-    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args,
+    public List<String> getSuggestions(MinecraftServer server, CommandSource sender, String[] args,
                                           @Nullable BlockPos targetPos) {
         if (!SingleplayerCarpetSettings.commandInventory) {
             return Collections.emptyList();
         }
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "inv", "echest");
+            return suggestMatching(args, "inv", "echest");
         }
         if (args.length == 2) {
-            return getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
+            return suggestMatching(args, server.getPlayerNames());
         }
         return Collections.emptyList();
     }

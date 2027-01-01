@@ -13,13 +13,21 @@
 
 ## Getting started
 
-1. Use Minecraft 1.12.2, Java 8 and LiteLoader, with MaLiLib 0.54.0, Litematica 0.31.4, Tweakeroo 0.31.0 and MiniHUD 0.41.1.
-2. Set `JAVA_HOME` to a Java 8 installation. Run `./gradlew build --offline` with the pinned MaLiLib and Litematica binaries available in the instance mods directory. Pass `-PinstanceModsDir=/path/to/mods/1.12.2` to use another instance.
-3. Install `build/libs/Kisde-Carpet.litemod` in `mods/1.12.2`. Remove the old `Bullet-Carpet.litemod` so only one copy loads.
+1. Use Minecraft 1.12.2 with [Ornithe](https://ornithemc.net/) (Fabric Loader), [Ornithe Standard Libraries](https://modrinth.com/mod/osl), MaLiLib 0.60.2 and Litematica 0.40.1. MaLiLib and Litematica are on [masa's download page](https://masa.dy.fi/mcmods/client_mods/?mcver=1.12.2).
+2. Download the `.jar` file from the [latest release](https://github.com/froyln/Kisde-Carpet-Client/releases/latest).
+3. Install it in the instance's `mods/` folder. Keep only one copy of the mod there.
 4. **Singleplayer**: Open any singleplayer world with cheats enabled and run `/carpet` — no dedicated server is required.
 5. **Multiplayer**: Connect to a [Kisde-Carpet server](https://github.com/froyln/Kisde-Carpet) to use server-side rules and assisted features such as `schematicSave`, `schematicPaste`, `schematicPasteNoUpdates`, `schematicShare` and `pcaProtocol`.
 
-An offline build requires the legacy Gradle/ForgeGradle dependencies to be cached already. A first build can use `./gradlew build` to resolve them. `setupDecompWorkspace` is not required.
+The LiteLoader version is on the [`liteloader`](../../tree/liteloader) branch and is no longer developed.
+
+To build the mod: Use JDK 25:
+
+```bash
+./gradlew build
+```
+
+The mod is written to `build/libs/kisdecarpet-ornithe-1.12.2-<version>.jar`. The build also runs the checks in `src/test`. `libs/worldedit-6.1-bundle.jar` is WorldEdit 6.1 (LGPL-3.0) with its libraries, which the mod includes.
 
 ## Singleplayer Carpet & WorldEdit
 

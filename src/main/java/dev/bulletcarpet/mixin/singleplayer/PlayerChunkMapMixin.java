@@ -1,8 +1,8 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.server.management.PlayerChunkMap;
+import net.minecraft.server.ChunkMap;
+import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,10 +12,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(PlayerChunkMap.class)
+@Mixin(ChunkMap.class)
 public abstract class PlayerChunkMapMixin {
     @Unique
-    private static double kisde$floorIfEnabled(EntityPlayerMP player, double value) {
+    private static double kisde$floorIfEnabled(ServerPlayerEntity player, double value) {
         if (player != null
                 && SingleplayerCarpetSettings.isActiveForServerWorld(player.world)
                 && SingleplayerCarpetSettings.playerChunkLoadingFix) {
@@ -24,8 +24,8 @@ public abstract class PlayerChunkMapMixin {
         return value;
     }
 
-    @Inject(method = "updateMovingPlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V", at = @At("HEAD"), cancellable = true)
-    private void kisde$spectatorsDontLoadChunks(EntityPlayerMP player, CallbackInfo ci) {
+    @Inject(method = "movePlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V", at = @At("HEAD"), cancellable = true)
+    private void kisde$spectatorsDontLoadChunks(ServerPlayerEntity player, CallbackInfo ci) {
         if (player != null
                 && player.isSpectator()
                 && SingleplayerCarpetSettings.isActiveForServerWorld(player.world)
@@ -35,66 +35,66 @@ public abstract class PlayerChunkMapMixin {
     }
 
     @Redirect(
-            method = "addPlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayerMP;posX:D", opcode = Opcodes.GETFIELD, ordinal = 0)
+            method = "addPlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;x:D", opcode = Opcodes.GETFIELD, ordinal = 0)
     )
-    private double kisde$addPlayerPosX(EntityPlayerMP player) {
-        return kisde$floorIfEnabled(player, player.posX);
+    private double kisde$addPlayerPosX(ServerPlayerEntity player) {
+        return kisde$floorIfEnabled(player, player.x);
     }
 
     @Redirect(
-            method = "addPlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayerMP;posZ:D", opcode = Opcodes.GETFIELD, ordinal = 0)
+            method = "addPlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;z:D", opcode = Opcodes.GETFIELD, ordinal = 0)
     )
-    private double kisde$addPlayerPosZ(EntityPlayerMP player) {
-        return kisde$floorIfEnabled(player, player.posZ);
+    private double kisde$addPlayerPosZ(ServerPlayerEntity player) {
+        return kisde$floorIfEnabled(player, player.z);
     }
 
     @Redirect(
-            method = "removePlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayerMP;managedPosX:D", opcode = Opcodes.GETFIELD, ordinal = 0)
+            method = "removePlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;trackedX:D", opcode = Opcodes.GETFIELD, ordinal = 0)
     )
-    private double kisde$removePlayerManagedX(EntityPlayerMP player) {
-        return kisde$floorIfEnabled(player, player.managedPosX);
+    private double kisde$removePlayerManagedX(ServerPlayerEntity player) {
+        return kisde$floorIfEnabled(player, player.trackedX);
     }
 
     @Redirect(
-            method = "removePlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayerMP;managedPosZ:D", opcode = Opcodes.GETFIELD, ordinal = 0)
+            method = "removePlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;trackedZ:D", opcode = Opcodes.GETFIELD, ordinal = 0)
     )
-    private double kisde$removePlayerManagedZ(EntityPlayerMP player) {
-        return kisde$floorIfEnabled(player, player.managedPosZ);
+    private double kisde$removePlayerManagedZ(ServerPlayerEntity player) {
+        return kisde$floorIfEnabled(player, player.trackedZ);
     }
 
     @Redirect(
-            method = "updateMovingPlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayerMP;posX:D", opcode = Opcodes.GETFIELD, ordinal = 0)
+            method = "movePlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;x:D", opcode = Opcodes.GETFIELD, ordinal = 0)
     )
-    private double kisde$updatePlayerPosX(EntityPlayerMP player) {
-        return kisde$floorIfEnabled(player, player.posX);
+    private double kisde$updatePlayerPosX(ServerPlayerEntity player) {
+        return kisde$floorIfEnabled(player, player.x);
     }
 
     @Redirect(
-            method = "updateMovingPlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayerMP;posZ:D", opcode = Opcodes.GETFIELD, ordinal = 0)
+            method = "movePlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;z:D", opcode = Opcodes.GETFIELD, ordinal = 0)
     )
-    private double kisde$updatePlayerPosZ(EntityPlayerMP player) {
-        return kisde$floorIfEnabled(player, player.posZ);
+    private double kisde$updatePlayerPosZ(ServerPlayerEntity player) {
+        return kisde$floorIfEnabled(player, player.z);
     }
 
     @Redirect(
-            method = "updateMovingPlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayerMP;managedPosX:D", opcode = Opcodes.GETFIELD, ordinal = 1)
+            method = "movePlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;trackedX:D", opcode = Opcodes.GETFIELD, ordinal = 1)
     )
-    private double kisde$updatePlayerManagedX(EntityPlayerMP player) {
-        return kisde$floorIfEnabled(player, player.managedPosX);
+    private double kisde$updatePlayerManagedX(ServerPlayerEntity player) {
+        return kisde$floorIfEnabled(player, player.trackedX);
     }
 
     @Redirect(
-            method = "updateMovingPlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/EntityPlayerMP;managedPosZ:D", opcode = Opcodes.GETFIELD, ordinal = 1)
+            method = "movePlayer(Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/server/entity/living/player/ServerPlayerEntity;trackedZ:D", opcode = Opcodes.GETFIELD, ordinal = 1)
     )
-    private double kisde$updatePlayerManagedZ(EntityPlayerMP player) {
-        return kisde$floorIfEnabled(player, player.managedPosZ);
+    private double kisde$updatePlayerManagedZ(ServerPlayerEntity player) {
+        return kisde$floorIfEnabled(player, player.trackedZ);
     }
 }

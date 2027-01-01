@@ -1,22 +1,15 @@
 package dev.bulletcarpet.mixin;
 
 import io.netty.buffer.ByteBufInputStream;
-import fi.dy.masa.litematica.network.SchematicSavePacketHandler;
-import fi.dy.masa.litematica.schematic.ISchematicRegion;
-import fi.dy.masa.litematica.schematic.LitematicaSchematic;
-import fi.dy.masa.litematica.task.MultiplayerCreateSchematicTask;
 import net.minecraft.block.Block;
-import net.minecraft.block.properties.IProperty;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTSizeTracker;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtReadLimiter;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.text.LiteralText;
 import net.minecraft.util.math.Vec3i;
-import net.minecraft.util.text.TextComponentString;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -30,6 +23,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import litematica.network.SchematicSavePacketHandler;
+import litematica.schematic.ISchematicRegion;
+import litematica.schematic.LitematicaSchematic;
+import litematica.task.MultiplayerCreateSchematicTask;
 
 @Mixin(value = SchematicSavePacketHandler.class, remap = false)
 public abstract class SchematicSavePacketHandlerMixin {
@@ -42,13 +39,13 @@ public abstract class SchematicSavePacketHandlerMixin {
     @Shadow(remap = false) public abstract void removeSaveTask(UUID id);
 
     @Inject(method = "onPacketReceived", at = @At("HEAD"), cancellable = true, remap = false)
-    private void bulletcarpet$validateBeforeNativeRead(PacketBuffer packet, CallbackInfo ci) {
+    private void bulletcarpet$validateBeforeNativeRead(PacketByteBuf packet, CallbackInfo ci) {
         if (this.pendingSaveTasks.isEmpty()) return;
         ci.cancel();
-        NBTTagCompound data;
+        NbtCompound data;
         try {
             if (packet.readableBytes() > MAX_RESPONSE_BYTES) throw new IOException("Response too large");
-            data = CompressedStreamTools.read(new ByteBufInputStream(packet), new NBTSizeTracker(MAX_CAPTURE_NBT_READ));
+            data = NbtIo.read(new ByteBufInputStream(packet), new NbtReadLimiter(MAX_CAPTURE_NBT_READ));
             if (packet.isReadable()) throw new IOException("Trailing data");
         } catch (Exception e) {
             failAll("Rejected malformed server schematic data");
@@ -61,18 +58,18 @@ public abstract class SchematicSavePacketHandlerMixin {
         UUID id = readUuid(data);
         MultiplayerCreateSchematicTask task = id == null ? null : this.pendingSaveTasks.get(id);
         if (task == null) return;
-        if (data.hasKey("Error", 8)) {
+        if (data.contains("Error", 8)) {
             fail(id, "Server schematic capture failed: " + data.getString("Error"));
             return;
         }
-        if (data.hasKey("WaitingForChunks", 1) && data.getBoolean("WaitingForChunks") &&
-                "AllAtOnce".equals(data.getString("SaveMethod")) && !data.hasKey("Regions")) {
+        if (data.contains("WaitingForChunks", 1) && data.getBoolean("WaitingForChunks") &&
+                "AllAtOnce".equals(data.getString("SaveMethod")) && !data.contains("Regions")) {
             ((dev.bulletcarpet.CaptureHeartbeat) task).refreshCaptureTimeout();
             return;
         }
         try {
             validate(data, ((MultiplayerCreateSchematicTaskAccessor) task).bulletcarpet$getSchematic());
-            task.getClass().getMethod("onReceiveData", NBTTagCompound.class).invoke(task, data);
+            task.getClass().getMethod("onReceiveData", NbtCompound.class).invoke(task, data);
             removeSaveTask(id);
         } catch (ReflectiveOperationException | RuntimeException e) {
             fail(id, "Rejected invalid server schematic data: " + e.getMessage());
@@ -87,42 +84,42 @@ public abstract class SchematicSavePacketHandlerMixin {
         MultiplayerCreateSchematicTask task = this.pendingSaveTasks.get(id);
         removeSaveTask(id);
         if (task != null) task.stop();
-        if (Minecraft.getMinecraft().player != null) {
-            Minecraft.getMinecraft().player.sendMessage(new TextComponentString("[Kisde-Carpet] " + message));
+        if (Minecraft.getInstance().player != null) {
+            Minecraft.getInstance().player.sendMessage(new LiteralText("[Kisde-Carpet] " + message));
         }
     }
 
-    private static void validate(NBTTagCompound data, LitematicaSchematic schematic) {
-        if (!"AllAtOnce".equals(data.getString("SaveMethod")) || !data.hasKey("SaveMethod", 8)) throw new IllegalArgumentException("unsupported save method");
-        if (!data.hasKey("Regions", 10)) throw new IllegalArgumentException("missing regions");
-        NBTTagCompound regions = data.getCompoundTag("Regions");
+    private static void validate(NbtCompound data, LitematicaSchematic schematic) {
+        if (!"AllAtOnce".equals(data.getString("SaveMethod")) || !data.contains("SaveMethod", 8)) throw new IllegalArgumentException("unsupported save method");
+        if (!data.contains("Regions", 10)) throw new IllegalArgumentException("missing regions");
+        NbtCompound regions = data.getCompound("Regions");
         Set<String> expected = new HashSet<>(schematic.getRegionNames());
-        if (expected.isEmpty() || expected.size() > 32 || !expected.equals(regions.getKeySet())) throw new IllegalArgumentException("region set mismatch");
+        if (expected.isEmpty() || expected.size() > 32 || !expected.equals(regions.getKeys())) throw new IllegalArgumentException("region set mismatch");
         for (String name : expected) {
-            if (!regions.hasKey(name, 10)) throw new IllegalArgumentException("invalid region " + name);
-            NBTTagCompound region = regions.getCompoundTag(name);
+            if (!regions.contains(name, 10)) throw new IllegalArgumentException("invalid region " + name);
+            NbtCompound region = regions.getCompound(name);
             ISchematicRegion selected = schematic.getSchematicRegion(name);
             validateRegion(name, region, selected);
         }
     }
 
-    private static void validateRegion(String name, NBTTagCompound region, ISchematicRegion expected) {
-        if (!region.hasKey("Blocks", 10) || !region.hasKey("BlockEntities", 9)) throw new IllegalArgumentException("missing blocks or block entities");
-        NBTTagCompound blocks = region.getCompoundTag("Blocks");
-        if (!blocks.hasKey("sizeX", 3) || !blocks.hasKey("sizeY", 3) || !blocks.hasKey("sizeZ", 3)) throw new IllegalArgumentException("missing dimensions");
-        int sizeX = blocks.getInteger("sizeX"), sizeY = blocks.getInteger("sizeY"), sizeZ = blocks.getInteger("sizeZ");
+    private static void validateRegion(String name, NbtCompound region, ISchematicRegion expected) {
+        if (!region.contains("Blocks", 10) || !region.contains("BlockEntities", 9)) throw new IllegalArgumentException("missing blocks or block entities");
+        NbtCompound blocks = region.getCompound("Blocks");
+        if (!blocks.contains("sizeX", 3) || !blocks.contains("sizeY", 3) || !blocks.contains("sizeZ", 3)) throw new IllegalArgumentException("missing dimensions");
+        int sizeX = blocks.getInt("sizeX"), sizeY = blocks.getInt("sizeY"), sizeZ = blocks.getInt("sizeZ");
         Vec3i expectedSize = expectedSize(expected);
         int expectedX = Math.abs(expectedSize.getX()), expectedY = Math.abs(expectedSize.getY()), expectedZ = Math.abs(expectedSize.getZ());
         if (sizeX <= 0 || sizeY <= 0 || sizeZ <= 0 || sizeX != expectedX || sizeY != expectedY || sizeZ != expectedZ) throw new IllegalArgumentException(name + " dimensions differ: expected " + expectedX + "x" + expectedY + "x" + expectedZ + ", received " + sizeX + "x" + sizeY + "x" + sizeZ);
         long volume = Math.multiplyExact(Math.multiplyExact((long) sizeX, sizeY), sizeZ);
         if (volume > MAX_BLOCKS) throw new IllegalArgumentException("region exceeds block limit");
-        if (!blocks.hasKey("BlockStatePalette", 9) || !blocks.hasKey("BlockStates", 12)) throw new IllegalArgumentException("missing block data");
-        NBTTagList palette = blocks.getTagList("BlockStatePalette", 10);
-        if (palette.tagCount() == 0 || palette.tagCount() > volume) throw new IllegalArgumentException("invalid palette size");
-        for (int i = 0; i < palette.tagCount(); i++) dev.bulletcarpet.SharedSchematicValidation.validateState(palette.getCompoundTagAt(i));
-        int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(palette.tagCount() - 1));
+        if (!blocks.contains("BlockStatePalette", 9) || !blocks.contains("BlockStates", 12)) throw new IllegalArgumentException("missing block data");
+        NbtList palette = blocks.getList("BlockStatePalette", 10);
+        if (palette.size() == 0 || palette.size() > volume) throw new IllegalArgumentException("invalid palette size");
+        for (int i = 0; i < palette.size(); i++) dev.bulletcarpet.SharedSchematicValidation.validateState(palette.getCompound(i));
+        int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(palette.size() - 1));
         long bitCount = Math.multiplyExact(volume, bits);
-        long[] words = ((NBTTagLongArrayAccessor) blocks.getTag("BlockStates")).bulletcarpet$getData();
+        long[] words = ((NBTTagLongArrayAccessor) blocks.get("BlockStates")).bulletcarpet$getData();
         if (words.length != (bitCount + 63) / 64) throw new IllegalArgumentException("packed state length mismatch");
         long mask = (1L << bits) - 1L;
         for (long i = 0; i < volume; i++) {
@@ -130,27 +127,27 @@ public abstract class SchematicSavePacketHandlerMixin {
             int word = (int) (bitIndex >>> 6), offset = (int) (bitIndex & 63);
             long state = words[word] >>> offset;
             if (offset + bits > 64) state |= words[word + 1] << (64 - offset);
-            if ((state & mask) >= palette.tagCount()) throw new IllegalArgumentException("palette index out of range");
+            if ((state & mask) >= palette.size()) throw new IllegalArgumentException("palette index out of range");
         }
-        if (region.hasKey("Entities")) {
-            if (!region.hasKey("Entities", 9)) throw new IllegalArgumentException("invalid entities");
-            dev.bulletcarpet.CaptureEntities.validate((NBTTagList) region.getTag("Entities"));
+        if (region.contains("Entities")) {
+            if (!region.contains("Entities", 9)) throw new IllegalArgumentException("invalid entities");
+            dev.bulletcarpet.CaptureEntities.validate((NbtList) region.get("Entities"));
         }
-        NBTTagList tiles = region.getTagList("BlockEntities", 10);
-        if (tiles.tagCount() > volume) throw new IllegalArgumentException("too many block entities");
+        NbtList tiles = region.getList("BlockEntities", 10);
+        if (tiles.size() > volume) throw new IllegalArgumentException("too many block entities");
         Set<Long> positions = new HashSet<>();
-        for (int i = 0; i < tiles.tagCount(); i++) {
-            NBTTagCompound tile = tiles.getCompoundTagAt(i);
-            if (!tile.hasKey("x", 3) || !tile.hasKey("y", 3) || !tile.hasKey("z", 3) || !tile.hasKey("id", 8)) throw new IllegalArgumentException("invalid block entity");
-            int x = tile.getInteger("x"), y = tile.getInteger("y"), z = tile.getInteger("z");
+        for (int i = 0; i < tiles.size(); i++) {
+            NbtCompound tile = tiles.getCompound(i);
+            if (!tile.contains("x", 3) || !tile.contains("y", 3) || !tile.contains("z", 3) || !tile.contains("id", 8)) throw new IllegalArgumentException("invalid block entity");
+            int x = tile.getInt("x"), y = tile.getInt("y"), z = tile.getInt("z");
             if (x < 0 || y < 0 || z < 0 || x >= sizeX || y >= sizeY || z >= sizeZ) throw new IllegalArgumentException("block entity outside region");
             long key = ((long) y * sizeZ + z) * sizeX + x;
             if (!positions.add(key)) throw new IllegalArgumentException("duplicate block entity position");
         }
     }
 
-    private static UUID readUuid(NBTTagCompound data) {
-        if (!data.hasKey("UUIDM", 4) || !data.hasKey("UUIDL", 4)) return null;
+    private static UUID readUuid(NbtCompound data) {
+        if (!data.contains("UUIDM", 4) || !data.contains("UUIDL", 4)) return null;
         return new UUID(data.getLong("UUIDM"), data.getLong("UUIDL"));
     }
 

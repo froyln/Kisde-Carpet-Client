@@ -2,9 +2,9 @@ package dev.bulletcarpet.mixin.singleplayer;
 
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockFire;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.FireBlock;
+import net.minecraft.block.state.BlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,14 +14,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Random;
 
-@Mixin(BlockFire.class)
+@Mixin(FireBlock.class)
 public abstract class BlockFireMixin {
     @Inject(
-            method = "updateTick(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Ljava/util/Random;)V",
+            method = "tick(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/BlockState;Ljava/util/Random;)V",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void kisde$calmNetherFires(World worldIn, BlockPos pos, IBlockState state, Random rand, CallbackInfo ci) {
+    private void kisde$calmNetherFires(World worldIn, BlockPos pos, BlockState state, Random rand, CallbackInfo ci) {
         if (!SingleplayerCarpetSettings.isActiveForServerWorld(worldIn)
                 || !SingleplayerCarpetSettings.calmNetherFires) {
             return;
