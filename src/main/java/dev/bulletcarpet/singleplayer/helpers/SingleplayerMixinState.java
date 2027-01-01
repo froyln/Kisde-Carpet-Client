@@ -16,16 +16,29 @@ import net.minecraft.world.biome.Biome;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Properties;
 import java.util.Random;
 import java.util.Set;
 
 public final class SingleplayerMixinState {
     public static final Logger LOGGER = LogManager.getLogger("Kisde-Carpet");
+    private static final Properties AI_NAMES = new Properties();
+
+    static {
+        try (InputStream in = SingleplayerMixinState.class.getResourceAsStream("/assets/bulletcarpet/mob_ai_names.properties")) {
+            AI_NAMES.load(in);
+        } catch (IOException | NullPointerException e) {
+            LOGGER.warn("Cannot read the names of the mob AI tasks", e);
+        }
+    }
+
     public static final Random GOLEM_RNG = new Random();
 
     public static final Set<BlockPos> PISTON_DUPE_FIX_LOCATIONS = new HashSet<>();
@@ -151,7 +164,9 @@ public final class SingleplayerMixinState {
                 if (sb.length() > 0) {
                     sb.append(", ");
                 }
-                sb.append(action.getClass().getSimpleName());
+                Class<?> type = action.getClass();
+                String name = (type.isAnonymousClass() ? type.getSuperclass() : type).getSimpleName();
+                sb.append(AI_NAMES.getProperty(name, name));
             }
         }
         return sb.toString();

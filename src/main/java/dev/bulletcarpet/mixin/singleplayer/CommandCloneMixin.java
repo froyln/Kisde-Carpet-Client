@@ -1,24 +1,24 @@
 package dev.bulletcarpet.mixin.singleplayer;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.bulletcarpet.singleplayer.SingleplayerCarpetServer;
 import dev.bulletcarpet.singleplayer.rules.SingleplayerCarpetSettings;
 import net.minecraft.block.Block;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CloneCommand;
-import net.minecraft.server.command.source.CommandSource;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(CloneCommand.class)
 public abstract class CommandCloneMixin {
-    @ModifyConstant(method = "run", constant = @Constant(intValue = 32768))
-    private int kisde$customCloneLimit(int original, MinecraftServer server, CommandSource sender, String[] args) {
-        if (SingleplayerCarpetServer.isActiveFor(server)) {
+    // Works together with Tweakeroo, which changes the same limit; the default rule value leaves it to the other mod
+    @ModifyExpressionValue(method = "run", at = @At(value = "CONSTANT", args = "intValue=32768"))
+    private int kisde$customCloneLimit(int original, @Local(argsOnly = true) MinecraftServer server) {
+        if (SingleplayerCarpetServer.isActiveFor(server) && SingleplayerCarpetSettings.fillLimit != 32768) {
             return SingleplayerCarpetSettings.fillLimit;
         }
         return original;
